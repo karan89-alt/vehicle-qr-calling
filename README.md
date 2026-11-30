@@ -1,10 +1,18 @@
-# Vehicle QR Calling System
+# Vehicle QR Sticker Store
 
-Simple Vehicle QR Calling web app with Permanent & Temporary Auto-Expiring QR codes, print sheets, and PNG/CSV downloads.
+Customer-facing storefront for Permanent & Temporary Vehicle QR Stickers with Instant Digital Print Downloads and Print-on-Demand (Printful / Webhook / Manual Queue) fulfillment.
 
-## Deploy on Railway (24x7 Live Domain)
+## Storefront & Routes
 
-1. In Railway, create **New Project -> Deploy from GitHub Repo** and choose this repository.
-2. Railway automatically uses **Node 24** (`nixpacks.toml`) and starts on `PORT` with healthcheck `/health`.
-3. Under **Settings -> Networking**, click **Generate Domain** to get your live `.up.railway.app` URL.
-4. *(Recommended)* Under **Volumes**, mount a persistent volume at `/app/data` so your SQLite database (`data/qr.db`) persists across redeploys.
+- `/` — Storefront with sticker bundles (**1 Sticker — $2.99**, **4-Sticker Bundle — $4.00**, **10-Sticker Fleet — $7.99**, **4-Pass Temporary Pack — $2.99**), Digital vs Physical Print-on-Demand checkout, and Order Lookup.
+- `/order/:id?token=...` — Customer Instant Digital Print Download Hub (PNG, SVG, Print PDF Sheet) + Shipping Status.
+- `/q/:id` — Mobile scan page (first-time claim & 1-tap calling; expired Temporary passes show `9084718407`).
+- `/admin` — Protected Store Admin portal for orders, POD dispatch, tracking numbers, QR vault, and call logs.
+
+## Optional Production Environment Variables (Railway Variables)
+
+- `ADMIN_PASSCODE` — Passcode for `/admin` (defaults to `admin123` if unset).
+- `STRIPE_SECRET_KEY` — Enable real Stripe Checkout card payments (runs in Test Checkout mode if unset).
+- `POD_PROVIDER` — `manual_queue` (default), `printful`, or `webhook`.
+- `PRINTFUL_API_KEY` & `PRINTFUL_STICKER_VARIANT_ID` — Auto-submit physical sticker orders to Printful.
+- `PUBLIC_BASE_URL` — Explicit public domain embedded inside QR stickers.

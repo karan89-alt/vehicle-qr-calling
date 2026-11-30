@@ -15,6 +15,14 @@ function generateQrId(length = 10) {
   return out;
 }
 
+function generateOrderId() {
+  return `ORD-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+}
+
+function generateAccessToken() {
+  return crypto.randomBytes(16).toString('hex');
+}
+
 function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
   if (dbPath !== ':memory:') {
     fs.mkdirSync(path.dirname(dbPath), { recursive: true });
@@ -28,8 +36,39 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
   db.exec(`
     PRAGMA foreign_keys = ON;
 
+    CREATE TABLE IF NOT EXISTS orders (
+      id TEXT PRIMARY KEY,
+      access_token TEXT NOT NULL,
+      bundle_id TEXT NOT NULL,
+      bundle_name TEXT NOT NULL,
+      qr_type TEXT NOT NULL CHECK (qr_type IN ('permanent', 'temporary')),
+      quantity INTEGER NOT NULL,
+      subtotal_cents INTEGER NOT NULL,
+      shipping_cents INTEGER NOT NULL DEFAULT 0,
+      total_cents INTEGER NOT NULL,
+      fulfillment_type TEXT NOT NULL CHECK (fulfillment_type IN ('digital', 'pod_physical')),
+      payment_status TEXT NOT NULL DEFAULT 'paid' CHECK (payment_status IN ('pending', 'paid', 'failed')),
+      payment_provider TEXT NOT NULL DEFAULT 'test_checkout',
+      payment_ref TEXT,
+      pod_provider TEXT DEFAULT 'none',
+      pod_status TEXT NOT NULL DEFAULT 'digital_ready',
+      pod_external_id TEXT,
+      tracking_number TEXT,
+      customer_name TEXT NOT NULL,
+      customer_email TEXT NOT NULL,
+      customer_phone TEXT,
+      shipping_address TEXT,
+      shipping_city TEXT,
+      shipping_state TEXT,
+      shipping_zip TEXT,
+      shipping_country TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS qr_codes (
       id TEXT PRIMARY KEY,
+      order_id TEXT REFERENCES orders(id) ON DELETE SET NULL,
       qr_type TEXT NOT NULL CHECK (qr_type IN ('permanent', 'temporary')),
       status TEXT NOT NULL DEFAULT 'unclaimed' CHECK (status IN ('unclaimed', 'active', 'expired')),
       vehicle_number TEXT,
@@ -49,9 +88,17 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
       called_at TEXT NOT NULL
     );
 
+    CREATE INDEX IF NOT EXISTS idx_orders_email ON orders(customer_email, id);
+    CREATE INDEX IF NOT EXISTS idx_qr_order ON qr_codes(order_id);
     CREATE INDEX IF NOT EXISTS idx_qr_type_status ON qr_codes(qr_type, status);
     CREATE INDEX IF NOT EXISTS idx_calls_qr ON call_logs(qr_id, id DESC);
   `);
+
+  // Safe migration if upgrading an existing local qr.db that lacks order_id
+  const qrCols = db.prepare('PRAGMA table_info(qr_codes)').all().map((c) => c.name);
+  if (!qrCols.includes('order_id')) {
+    db.exec('ALTER TABLE qr_codes ADD COLUMN order_id TEXT REFERENCES orders(id) ON DELETE SET NULL;');
+  }
 
   function formatRow(row, includeNumbers = false) {
     if (!row) return null;
@@ -67,6 +114,7 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
 
     const out = {
       id: row.id,
+      order_id: row.order_id || null,
       qr_type: row.qr_type,
       status: effectiveStatus,
       vehicle_number: row.vehicle_number || '',
@@ -102,6 +150,7 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
   function createQrs({
     qrType = 'permanent',
     quantity = 1,
+    orderId = null,
     mobileNumber = null,
     altNumber = null,
     durationHours = null,
@@ -117,8 +166,8 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
 
     const insert = db.prepare(`
       INSERT INTO qr_codes (
-        id, qr_type, status, mobile_number, alt_number, duration_hours, expires_at, created_at, activated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        id, order_id, qr_type, status, mobile_number, alt_number, duration_hours, expires_at, created_at, activated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     const created = [];
@@ -126,6 +175,7 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
       const id = nextUniqueId();
       insert.run(
         id,
+        orderId,
         qrType,
         preActiveTemp ? 'active' : 'unclaimed',
         preActiveTemp ? mobileNumber : null,
@@ -140,6 +190,131 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
     return created;
   }
 
+  function createOrderWithQrs({
+    bundle,
+    fulfillmentType,
+    paymentStatus = 'paid',
+    paymentProvider = 'test_checkout',
+    paymentRef = null,
+    customerName,
+    customerEmail,
+    customerPhone = '',
+    shippingAddress = '',
+    shippingCity = '',
+    shippingState = '',
+    shippingZip = '',
+    shippingCountry = 'US',
+  }) {
+    const orderId = generateOrderId();
+    const accessToken = generateAccessToken();
+    const now = new Date().toISOString();
+    const shippingCents = fulfillmentType === 'pod_physical' ? bundle.podShippingCents : 0;
+    const totalCents = bundle.priceCents + shippingCents;
+    const initialPodStatus = fulfillmentType === 'digital' ? 'digital_ready' : 'queued_for_print';
+
+    db.prepare(`
+      INSERT INTO orders (
+        id, access_token, bundle_id, bundle_name, qr_type, quantity,
+        subtotal_cents, shipping_cents, total_cents, fulfillment_type,
+        payment_status, payment_provider, payment_ref, pod_provider, pod_status,
+        customer_name, customer_email, customer_phone,
+        shipping_address, shipping_city, shipping_state, shipping_zip, shipping_country,
+        created_at, updated_at
+      ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+    `).run(
+      orderId,
+      accessToken,
+      bundle.id,
+      bundle.name,
+      bundle.qrType,
+      bundle.quantity,
+      bundle.priceCents,
+      shippingCents,
+      totalCents,
+      fulfillmentType,
+      paymentStatus,
+      paymentProvider,
+      paymentRef,
+      fulfillmentType === 'digital' ? 'none' : 'manual_queue',
+      initialPodStatus,
+      customerName.trim(),
+      customerEmail.trim().toLowerCase(),
+      customerPhone || null,
+      shippingAddress || null,
+      shippingCity || null,
+      shippingState || null,
+      shippingZip || null,
+      shippingCountry || null,
+      now,
+      now
+    );
+
+    const qrs =
+      paymentStatus === 'paid'
+        ? createQrs({
+            qrType: bundle.qrType,
+            quantity: bundle.quantity,
+            orderId,
+          })
+        : [];
+
+    return { order: getOrderById(orderId), qrs };
+  }
+
+  function getOrderById(id) {
+    const row = db.prepare('SELECT * FROM orders WHERE id = ?').get(id);
+    return row ? { ...row } : null;
+  }
+
+  function findOrderByIdAndEmail(orderId, email) {
+    const row = db
+      .prepare('SELECT * FROM orders WHERE UPPER(id) = UPPER(?) AND LOWER(customer_email) = LOWER(?)')
+      .get(String(orderId || '').trim(), String(email || '').trim());
+    return row ? { ...row } : null;
+  }
+
+  function updateOrderFulfillment(orderId, { paymentStatus, podProvider, podStatus, podExternalId, trackingNumber }) {
+    const now = new Date().toISOString();
+    const existing = getOrderById(orderId);
+    if (!existing) return null;
+
+    db.prepare(`
+      UPDATE orders
+      SET payment_status = COALESCE(?, payment_status),
+          pod_provider = COALESCE(?, pod_provider),
+          pod_status = COALESCE(?, pod_status),
+          pod_external_id = COALESCE(?, pod_external_id),
+          tracking_number = COALESCE(?, tracking_number),
+          updated_at = ?
+      WHERE id = ?
+    `).run(
+      paymentStatus ?? null,
+      podProvider ?? null,
+      podStatus ?? null,
+      podExternalId ?? null,
+      trackingNumber ?? null,
+      now,
+      orderId
+    );
+
+    // If order transitioned to paid from Stripe webhook and had 0 QRs yet, mint them now.
+    if (paymentStatus === 'paid') {
+      const existingQrs = listQrs({ orderId });
+      if (existingQrs.length === 0) {
+        createQrs({ qrType: existing.qr_type, quantity: existing.quantity, orderId });
+      }
+    }
+
+    return getOrderById(orderId);
+  }
+
+  function listOrders() {
+    return db
+      .prepare('SELECT * FROM orders ORDER BY created_at DESC LIMIT 200')
+      .all()
+      .map((r) => ({ ...r }));
+  }
+
   function getQrPublic(id) {
     const row = db.prepare('SELECT * FROM qr_codes WHERE id = ?').get(id);
     return formatRow(row, false);
@@ -150,7 +325,7 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
     return formatRow(row, true);
   }
 
-  function listQrs({ qrType = '', ids = [] } = {}) {
+  function listQrs({ qrType = '', orderId = '', ids = [] } = {}) {
     let sql = `
       SELECT q.*,
         (SELECT COUNT(*) FROM call_logs c WHERE c.qr_id = q.id) AS call_count,
@@ -163,6 +338,10 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
     if (qrType === 'permanent' || qrType === 'temporary') {
       clauses.push('q.qr_type = ?');
       params.push(qrType);
+    }
+    if (orderId) {
+      clauses.push('q.order_id = ?');
+      params.push(orderId);
     }
     if (ids.length > 0) {
       clauses.push(`q.id IN (${ids.map(() => '?').join(',')})`);
@@ -315,6 +494,11 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
   return {
     rawDb: db,
     createQrs,
+    createOrderWithQrs,
+    getOrderById,
+    findOrderByIdAndEmail,
+    updateOrderFulfillment,
+    listOrders,
     getQrPublic,
     getQrInternal,
     listQrs,

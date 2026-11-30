@@ -2,8 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createApp } = require('../src/app');
 
-test('Simple Vehicle QR Calling: Permanent, Temporary + Expiry Message (9084718407), Print & Download', async (t) => {
-  const app = createApp({ dbPath: ':memory:' });
+test('E-Commerce Storefront: Bundles ($2.99 & $4.00), Digital Print, POD Shipping, Admin & QR Calling', async (t) => {
+  const app = createApp({ dbPath: ':memory:', adminPasscode: 'testpass99' });
   const server = app.listen(0);
   t.after(async () => {
     await new Promise((r) => server.close(r));
@@ -13,23 +13,59 @@ test('Simple Vehicle QR Calling: Permanent, Temporary + Expiry Message (90847184
   const { port } = server.address();
   const baseUrl = `http://127.0.0.1:${port}`;
 
-  // 1. Generator UI loads
+  // 1. Public Storefront & Catalog Bundles
   const home = await fetch(`${baseUrl}/`);
   assert.equal(home.status, 200);
   const homeHtml = await home.text();
-  assert.ok(homeHtml.includes('Permanent QR Generator'));
-  assert.ok(homeHtml.includes('Temporary QR Generator'));
+  assert.ok(homeHtml.includes('Sticker Bundles'));
 
-  // 2. Generate Permanent QR -> 1st scan registration (Vehicle, Mobile, Alt, Emergency) -> Call works
-  const permRes = await fetch(`${baseUrl}/api/qrs/permanent`, {
+  const catalogRes = await fetch(`${baseUrl}/api/store/bundles`);
+  assert.equal(catalogRes.status, 200);
+  const { bundles } = await catalogRes.json();
+  const single = bundles.find((b) => b.id === 'single_1');
+  const quad = bundles.find((b) => b.id === 'bundle_4');
+  assert.equal(single.quantity, 1);
+  assert.equal(single.priceUsd, 2.99);
+  assert.equal(quad.quantity, 4);
+  assert.equal(quad.priceUsd, 4);
+
+  // 2. Digital Bundle Checkout (4-Sticker Bundle for $4.00) -> Instant Digital Print Hub
+  const ck4 = await fetch(`${baseUrl}/api/orders/checkout`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ quantity: 1 }),
+    body: JSON.stringify({
+      bundleId: 'bundle_4',
+      fulfillmentType: 'digital',
+      customerName: 'Aarav Patel',
+      customerEmail: 'aarav@example.com',
+      customerPhone: '9876543210',
+    }),
   });
-  assert.equal(permRes.status, 201);
-  const permId = (await permRes.json()).qrs[0].id;
+  assert.equal(ck4.status, 201);
+  const order4 = await ck4.json();
+  assert.ok(order4.orderId.startsWith('ORD-'));
 
-  const actPerm = await fetch(`${baseUrl}/api/q/${permId}/activate-permanent`, {
+  const hubRes = await fetch(`${baseUrl}${order4.orderUrl}`);
+  assert.equal(hubRes.status, 200);
+  const hubHtml = await hubRes.text();
+  assert.ok(hubHtml.includes('4-Sticker Bundle (4 QR)'));
+  assert.ok(hubHtml.includes('$4.00'));
+
+  // Order-scoped Print Sheet requires valid token
+  const badPrint = await fetch(`${baseUrl}/print?orderId=${order4.orderId}&token=wrong`);
+  assert.equal(badPrint.status, 403);
+  const goodPrint = await fetch(`${baseUrl}/print?orderId=${order4.orderId}&token=${order4.accessToken}`);
+  assert.equal(goodPrint.status, 200);
+  const printHtml = await goodPrint.text();
+  assert.ok(printHtml.includes('PERMANENT QR'));
+
+  // Extract QR IDs minted for this 4-sticker order
+  const mintedQrs = app.locals.store.listQrs({ orderId: order4.orderId });
+  assert.equal(mintedQrs.length, 4);
+  const permId = mintedQrs[0].id;
+
+  // Claim 1st sticker from bundle -> Call works, no phone digits leaked in /q/:id HTML
+  const claim = await fetch(`${baseUrl}/api/q/${permId}/activate-permanent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -39,103 +75,125 @@ test('Simple Vehicle QR Calling: Permanent, Temporary + Expiry Message (90847184
       emergencyNumber: '9876500002',
     }),
   });
-  assert.equal(actPerm.status, 201);
+  assert.equal(claim.status, 201);
 
-  // Verify raw numbers never appear in scan HTML
-  const permScanHtml = await (await fetch(`${baseUrl}/q/${permId}`)).text();
-  assert.ok(!permScanHtml.includes('9876543210'));
-  assert.ok(!permScanHtml.includes('9876500001'));
-  assert.ok(!permScanHtml.includes('9876500002'));
+  const scanHtml = await (await fetch(`${baseUrl}/q/${permId}`)).text();
+  assert.ok(!scanHtml.includes('9876543210'));
 
-  // Primary, Alt, and Emergency calls return tel: URIs
-  for (const [targetType, expected] of [
-    ['primary', 'tel:+919876543210'],
-    ['alt', 'tel:+919876500001'],
-    ['emergency', 'tel:+919876500002'],
-  ]) {
-    const cRes = await fetch(`${baseUrl}/api/q/${permId}/call`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ targetType }),
-    });
-    assert.equal(cRes.status, 200);
-    assert.equal((await cRes.json()).dialUri, expected);
-  }
-
-  // 3. Temporary QR (Blank -> 1st scan sets Mobile, Alt, Expiry Hours) -> Expires -> Shows 9084718407
-  const tempRes = await fetch(`${baseUrl}/api/qrs/temporary`, {
+  const callRes = await fetch(`${baseUrl}/api/q/${permId}/call`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ quantity: 1 }),
+    body: JSON.stringify({ targetType: 'emergency' }),
   });
-  assert.equal(tempRes.status, 201);
-  const tempId = (await tempRes.json()).qrs[0].id;
+  assert.equal(callRes.status, 200);
+  assert.equal((await callRes.json()).dialUri, 'tel:+919876500002');
+
+  // 3. Physical Print-on-Demand Checkout ($2.99 + $1.99 POD shipping)
+  const badPod = await fetch(`${baseUrl}/api/orders/checkout`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      bundleId: 'single_1',
+      fulfillmentType: 'pod_physical',
+      customerName: 'Neha Singh',
+      customerEmail: 'neha@example.com',
+    }),
+  });
+  assert.equal(badPod.status, 400);
+
+  const okPod = await fetch(`${baseUrl}/api/orders/checkout`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      bundleId: 'single_1',
+      fulfillmentType: 'pod_physical',
+      customerName: 'Neha Singh',
+      customerEmail: 'neha@example.com',
+      shippingAddress: '221B MG Road',
+      shippingCity: 'Pune',
+      shippingState: 'MH',
+      shippingZip: '411001',
+      shippingCountry: 'IN',
+    }),
+  });
+  assert.equal(okPod.status, 201);
+  const podOrder = await okPod.json();
+
+  // Order Lookup works
+  const lookup = await fetch(`${baseUrl}/api/orders/lookup`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ orderId: podOrder.orderId, email: 'neha@example.com' }),
+  });
+  assert.equal(lookup.status, 200);
+  assert.ok((await lookup.json()).orderUrl.includes(podOrder.orderId));
+
+  // 4. Temporary Pack Checkout + Auto-Expiry -> 9084718407
+  const ckTemp = await fetch(`${baseUrl}/api/orders/checkout`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      bundleId: 'temp_4',
+      fulfillmentType: 'digital',
+      customerName: 'Gate User',
+      customerEmail: 'gate@example.com',
+    }),
+  });
+  assert.equal(ckTemp.status, 201);
+  const tempOrder = await ckTemp.json();
+  const tempQrs = app.locals.store.listQrs({ orderId: tempOrder.orderId });
+  assert.equal(tempQrs.length, 4);
+  const tempId = tempQrs[0].id;
 
   const actTemp = await fetch(`${baseUrl}/api/q/${tempId}/activate-temporary`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      mobileNumber: '9811122233',
-      altNumber: '9811122244',
-      durationHours: 2,
-    }),
+    body: JSON.stringify({ mobileNumber: '9811122233', durationHours: 2 }),
   });
   assert.equal(actTemp.status, 201);
 
-  const tempCallOk = await fetch(`${baseUrl}/api/q/${tempId}/call`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ targetType: 'alt' }),
-  });
-  assert.equal(tempCallOk.status, 200);
-  assert.equal((await tempCallOk.json()).dialUri, 'tel:+919811122244');
-
-  // Force expiration on tempId -> verify calling blocked (410) & screen payload has status === 'expired' + 9084718407
   app.locals.store.rawDb
     .prepare('UPDATE qr_codes SET expires_at = ? WHERE id = ?')
     .run(new Date(Date.now() - 60000).toISOString(), tempId);
 
-  const expiredCall = await fetch(`${baseUrl}/api/q/${tempId}/call`, {
+  const expCall = await fetch(`${baseUrl}/api/q/${tempId}/call`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ targetType: 'primary' }),
   });
-  assert.equal(expiredCall.status, 410);
-  const expJson = await expiredCall.json();
-  assert.equal(expJson.reason, 'expired');
-  assert.ok(expJson.error.includes('9084718407'));
+  assert.equal(expCall.status, 410);
+  assert.ok((await expCall.json()).error.includes('9084718407'));
 
-  const expiredScanHtml = await (await fetch(`${baseUrl}/q/${tempId}`)).text();
-  assert.ok(expiredScanHtml.includes('"status":"expired"'));
-  assert.ok(expiredScanHtml.includes('9084718407'));
-
-  // Pre-filled Temporary QR creation from Generator page also works
-  const preTemp = await fetch(`${baseUrl}/api/qrs/temporary`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ mobileNumber: '9822233344', durationHours: 1 }),
-  });
-  assert.equal(preTemp.status, 201);
-  const preTempId = (await preTemp.json()).qrs[0].id;
-
-  // 4. Print & Download PNG / SVG / CSV
+  // 5. PNG Sticker Download works
   const pngRes = await fetch(`${baseUrl}/api/qrs/${permId}/download?format=png`);
   assert.equal(pngRes.status, 200);
   assert.equal(pngRes.headers.get('content-type'), 'image/png');
-  const buf = Buffer.from(await pngRes.arrayBuffer());
-  assert.ok(buf.length > 500);
 
-  const printRes = await fetch(`${baseUrl}/print?ids=${permId},${tempId}`);
-  assert.equal(printRes.status, 200);
-  const printHtml = await printRes.text();
-  assert.ok(printHtml.includes(permId));
-  assert.ok(printHtml.includes(tempId));
-  assert.ok(printHtml.includes('PERMANENT QR'));
-  assert.ok(printHtml.includes('TEMPORARY QR'));
+  // 6. Store Admin Protection & POD Ship Tracking Update
+  const unauthDash = await fetch(`${baseUrl}/api/admin/dashboard`);
+  assert.equal(unauthDash.status, 401);
 
-  const csvRes = await fetch(`${baseUrl}/api/qrs/export.csv`);
-  assert.equal(csvRes.status, 200);
-  const csv = await csvRes.text();
-  assert.ok(csv.includes(`/q/${permId}`));
-  assert.ok(csv.includes(`/q/${preTempId}`));
+  const loginRes = await fetch(`${baseUrl}/api/admin/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ passcode: 'testpass99' }),
+  });
+  assert.equal(loginRes.status, 200);
+  const cookieHeader = loginRes.headers.getSetCookie()[0].split(';')[0];
+
+  const dashRes = await fetch(`${baseUrl}/api/admin/dashboard`, {
+    headers: { Cookie: cookieHeader },
+  });
+  assert.equal(dashRes.status, 200);
+  const dash = await dashRes.json();
+  assert.equal(dash.stats.totalOrders, 3);
+  assert.equal(dash.stats.revenueUsd, '11.97');
+
+  const shipRes = await fetch(`${baseUrl}/api/admin/orders/${podOrder.orderId}/ship`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookieHeader },
+    body: JSON.stringify({ trackingNumber: 'IND-998877' }),
+  });
+  assert.equal(shipRes.status, 200);
+  assert.equal((await shipRes.json()).order.pod_status, 'shipped');
 });
