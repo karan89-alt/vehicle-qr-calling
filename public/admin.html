@@ -167,8 +167,7 @@
       const d = await api('/api/admin/dashboard');
       const notices = [];
       if (d.integrations.defaultPasscodeInUse) notices.push('Set <b>ADMIN_PASSCODE</b> env variable before going live (currently default).');
-      if (d.integrations.paymentMode === 'test_checkout') notices.push('Checkout is in <b>Test Mode</b> (set <b>STRIPE_SECRET_KEY</b> for real card payments).');
-      if (d.integrations.podProvider === 'manual_queue') notices.push('POD shipping is in <b>Manual Queue</b> (set <b>POD_PROVIDER=printful</b> &amp; <b>PRINTFUL_API_KEY</b> for auto factory dispatch).');
+      if (d.integrations.paymentMode === 'test_checkout') notices.push('Checkout is in <b>Test Mode</b> (set <b>STRIPE_SECRET_KEY</b> for live card payments).');
       const noteEl = document.getElementById('configNotice');
       noteEl.classList.toggle('hide', notices.length === 0);
       noteEl.innerHTML = notices.join(' &nbsp;•&nbsp; ');
@@ -176,7 +175,6 @@
       document.getElementById('statsGrid').innerHTML = `
         <div class="stat"><div class="k">Orders</div><div class="v">${d.stats.totalOrders}</div></div>
         <div class="stat"><div class="k">Revenue</div><div class="v" style="color:var(--lime);">₹${esc(d.stats.revenueInr || '0.00')}</div></div>
-        <div class="stat"><div class="k">POD Pending</div><div class="v">${d.stats.podPending}</div></div>
         <div class="stat"><div class="k">Total QRs</div><div class="v">${d.stats.totalQrs}</div></div>
         <div class="stat"><div class="k">Active QRs</div><div class="v" style="color:var(--lime);">${d.stats.activeQrs}</div></div>
         <div class="stat"><div class="k">Calls</div><div class="v">${d.stats.totalCalls}</div></div>
@@ -184,17 +182,16 @@
 
       document.getElementById('ordersTable').innerHTML = !d.orders.length
         ? '<div style="color:var(--muted);font-size:13px;">No customer orders yet.</div>'
-        : `<table><thead><tr><th>Order</th><th>Customer</th><th>Bundle</th><th>Total</th><th>Fulfillment</th><th>POD Status</th><th>Actions</th></tr></thead><tbody>
+        : `<table><thead><tr><th>Order</th><th>Customer</th><th>Pack</th><th>Total</th><th>QR Mode</th><th>Note</th><th>Actions</th></tr></thead><tbody>
           ${d.orders.map((o) => `<tr>
             <td><code><b>${esc(o.id)}</b></code><br/><small style="color:var(--muted);">${esc(new Date(o.created_at).toLocaleString())}</small></td>
             <td><b>${esc(o.customer_name)}</b><br/><small>${esc(o.customer_email)}</small></td>
             <td>${esc(o.bundle_name)} (${o.quantity})</td>
-            <td><b style="color:var(--lime);">₹${(o.total_cents / 100).toFixed(0)}</b><br/><small>${esc(o.payment_status)}</small></td>
-            <td>${o.fulfillment_type === 'digital' ? '<span class="pill pill-lime">DIGITAL</span>' : '<span class="pill pill-blue">POD MAIL</span>'}${o.shipping_address ? `<br/><small>${esc(o.shipping_address)}, ${esc(o.shipping_city)} ${esc(o.shipping_zip)}</small>` : ''}</td>
-            <td><span class="pill pill-blue">${esc(o.pod_status)}</span>${o.tracking_number ? `<br/><small>${esc(o.tracking_number)}</small>` : ''}</td>
+            <td><b style="color:var(--lime);">₹${(o.total_cents / 100).toFixed(0)}</b><br/><small>${esc(o.payment_provider || o.payment_status)}</small></td>
+            <td><span class="pill pill-blue">${esc(String(o.qr_type || '').toUpperCase())}</span></td>
+            <td><small>${esc(o.custom_note || '—')}</small></td>
             <td><div class="row">
-              <a class="btn btn-ghost btn-sm" href="/order/${encodeURIComponent(o.id)}?token=${encodeURIComponent(o.access_token)}" target="_blank">Open Order</a>
-              ${o.fulfillment_type === 'pod_physical' && o.pod_status !== 'shipped' ? `<button class="btn btn-lime btn-sm" onclick="window._markShip('${esc(o.id)}')">Mark Shipped</button>` : ''}
+              <a class="btn btn-ghost btn-sm" href="/order/${encodeURIComponent(o.id)}?token=${encodeURIComponent(o.access_token)}" target="_blank">Open Downloads</a>
             </div></td>
           </tr>`).join('')}</tbody></table>`;
 

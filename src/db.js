@@ -62,6 +62,7 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
       shipping_state TEXT,
       shipping_zip TEXT,
       shipping_country TEXT,
+      custom_note TEXT,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
@@ -93,12 +94,17 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
     CREATE INDEX IF NOT EXISTS idx_calls_qr ON call_logs(qr_id, id DESC);
   `);
 
-  // Safe migration if upgrading an existing local qr.db that lacks order_id
+  // Safe migration if upgrading an existing local qr.db that lacks order_id or custom_note
   const qrCols = db.prepare('PRAGMA table_info(qr_codes)').all().map((c) => c.name);
   if (!qrCols.includes('order_id')) {
     db.exec('ALTER TABLE qr_codes ADD COLUMN order_id TEXT REFERENCES orders(id) ON DELETE SET NULL;');
   }
   db.exec('CREATE INDEX IF NOT EXISTS idx_qr_order ON qr_codes(order_id);');
+
+  const orderCols = db.prepare('PRAGMA table_info(orders)').all().map((c) => c.name);
+  if (!orderCols.includes('custom_note')) {
+    db.exec('ALTER TABLE orders ADD COLUMN custom_note TEXT;');
+  }
 
   function formatRow(row, includeNumbers = false) {
     if (!row) return null;
@@ -192,6 +198,8 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
 
   function createOrderWithQrs({
     bundle,
+    qrTypeOverride = null,
+    customNote = '',
     fulfillmentType = 'digital',
     paymentStatus = 'paid',
     paymentProvider = 'test_checkout',
@@ -209,11 +217,14 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
     const orderId = generateOrderId();
     const accessToken = generateAccessToken();
     const now = new Date().toISOString();
+    const resolvedQrType = ['permanent', 'temporary'].includes(qrTypeOverride)
+      ? qrTypeOverride
+      : bundle.qrType;
     const isFree = couponCode && String(couponCode).toUpperCase() === 'KARAN@89';
     const subtotalCents = isFree ? 0 : (bundle.pricePaise ?? bundle.priceCents ?? 0);
-    const shippingCents = fulfillmentType === 'pod_physical' && !isFree ? (bundle.podShippingPaise ?? bundle.podShippingCents ?? 0) : 0;
-    const totalCents = isFree ? 0 : subtotalCents + shippingCents;
-    const initialPodStatus = fulfillmentType === 'digital' ? 'digital_ready' : 'queued_for_print';
+    const shippingCents = 0;
+    const totalCents = isFree ? 0 : subtotalCents;
+    const initialPodStatus = 'digital_ready';
 
     db.prepare(`
       INSERT INTO orders (
@@ -222,14 +233,14 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
         payment_status, payment_provider, payment_ref, pod_provider, pod_status,
         customer_name, customer_email, customer_phone,
         shipping_address, shipping_city, shipping_state, shipping_zip, shipping_country,
-        created_at, updated_at
-      ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+        custom_note, created_at, updated_at
+      ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
     `).run(
       orderId,
       accessToken,
       bundle.id,
       bundle.name,
-      bundle.qrType,
+      resolvedQrType,
       bundle.quantity,
       subtotalCents,
       shippingCents,
@@ -238,7 +249,7 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
       paymentStatus,
       paymentProvider,
       paymentRef || null,
-      fulfillmentType === 'digital' ? 'none' : 'manual_queue',
+      'none',
       initialPodStatus,
       customerName.trim(),
       customerEmail.trim().toLowerCase(),
@@ -248,6 +259,7 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
       shippingState || null,
       shippingZip || null,
       shippingCountry || null,
+      String(customNote || '').trim() || null,
       now,
       now
     );
@@ -255,7 +267,7 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
     const qrs =
       paymentStatus === 'paid'
         ? createQrs({
-            qrType: bundle.qrType,
+            qrType: resolvedQrType,
             quantity: bundle.quantity,
             orderId,
           })

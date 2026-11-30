@@ -107,31 +107,23 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
       bundles: BUNDLES,
       currency: 'INR',
       paymentMode: process.env.STRIPE_SECRET_KEY ? 'stripe' : 'test_checkout',
-      podProvider: process.env.POD_PROVIDER || 'manual_queue',
     });
   });
 
   app.post('/api/orders/checkout', async (req, res) => {
     const {
       bundleId,
-      fulfillmentType = 'digital',
+      customQrType = '',
+      customNote = '',
       couponCode = '',
       customerName,
       customerEmail,
       customerPhone = '',
-      shippingAddress = '',
-      shippingCity = '',
-      shippingState = '',
-      shippingZip = '',
-      shippingCountry = 'IN',
     } = req.body || {};
 
     const bundle = getBundleById(bundleId);
     if (!bundle) {
       return res.status(400).json({ error: 'Selected bundle not found' });
-    }
-    if (!['digital', 'pod_physical'].includes(fulfillmentType)) {
-      return res.status(400).json({ error: 'Invalid fulfillment type' });
     }
     if (!customerName || String(customerName).trim().length < 2) {
       return res.status(400).json({ error: 'Your name is required' });
@@ -143,19 +135,17 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
       return res.status(400).json({ error: 'Invalid phone number' });
     }
 
-    if (fulfillmentType === 'pod_physical') {
-      if (!shippingAddress.trim() || !shippingCity.trim() || !shippingZip.trim()) {
-        return res.status(400).json({ error: 'Street address, city, and postal code are required for physical shipping' });
-      }
-    }
+    const resolvedQrType =
+      bundle.customizable && ['permanent', 'temporary'].includes(String(customQrType).trim())
+        ? String(customQrType).trim()
+        : bundle.qrType;
 
     // Coupon validation
     const coupon = validateCoupon(couponCode);
     const isFree = coupon && coupon.type === 'free';
 
     const baseUrl = resolveBaseUrl(req);
-    const shippingPaise = fulfillmentType === 'pod_physical' ? bundle.podShippingPaise : 0;
-    const totalPaise = isFree ? 0 : bundle.pricePaise + shippingPaise;
+    const totalPaise = isFree ? 0 : bundle.pricePaise;
 
     const stripeKey = process.env.STRIPE_SECRET_KEY;
 
@@ -163,17 +153,14 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
     if (stripeKey && !isFree) {
       const created = store.createOrderWithQrs({
         bundle,
-        fulfillmentType,
+        qrTypeOverride: resolvedQrType,
+        customNote,
+        fulfillmentType: 'digital',
         paymentStatus: 'pending',
         paymentProvider: 'stripe',
         customerName,
         customerEmail,
         customerPhone: customerPhone ? normalizePhone(customerPhone) : '',
-        shippingAddress,
-        shippingCity,
-        shippingState,
-        shippingZip,
-        shippingCountry,
         couponCode: coupon ? coupon.code : null,
       });
 
@@ -184,7 +171,7 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
         customer_email: created.order.customer_email,
         'line_items[0][price_data][currency]': 'inr',
         'line_items[0][price_data][unit_amount]': String(totalPaise),
-        'line_items[0][price_data][product_data][name]': `${bundle.name} (${fulfillmentType === 'digital' ? 'Digital Print' : 'Physical POD'})`,
+        'line_items[0][price_data][product_data][name]': `${bundle.name} (${bundle.quantity} QR Digital Pack)`,
         'line_items[0][quantity]': '1',
         'metadata[order_id]': created.order.id,
       });
@@ -210,32 +197,20 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
       });
     }
 
-    // Test Checkout Mode / Free Coupon (instant paid order + immediate digital print + POD queue)
-    const { order, qrs } = store.createOrderWithQrs({
+    // Test Checkout Mode / Free Coupon (instant paid order + immediate digital print)
+    const { order } = store.createOrderWithQrs({
       bundle,
-      fulfillmentType,
+      qrTypeOverride: resolvedQrType,
+      customNote,
+      fulfillmentType: 'digital',
       paymentStatus: 'paid',
       paymentProvider: isFree ? 'coupon_free' : 'test_checkout',
       paymentRef: isFree ? coupon.code : null,
       customerName,
       customerEmail,
       customerPhone: customerPhone ? normalizePhone(customerPhone) : '',
-      shippingAddress,
-      shippingCity,
-      shippingState,
-      shippingZip,
-      shippingCountry,
       couponCode: coupon ? coupon.code : null,
     });
-
-    if (fulfillmentType === 'pod_physical') {
-      const podRes = await submitToPrintOnDemand({ order, qrs, baseUrl });
-      store.updateOrderFulfillment(order.id, {
-        podProvider: podRes.provider,
-        podStatus: podRes.podStatus,
-        podExternalId: podRes.externalOrderId,
-      });
-    }
 
     return res.status(201).json({
       ok: true,

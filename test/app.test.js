@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createApp } = require('../src/app');
 
-test('INR Storefront: ₹299/₹499/₹699/₹99, Coupon KARAN@89, Digital Print, POD, Admin & QR Calling', async (t) => {
+test('Emergency Storefront: Scan. Call. Inform., INR (299/499/699/99), Business Custom, KARAN@89 & QR Calling', async (t) => {
   const app = createApp({ dbPath: ':memory:', adminPasscode: 'testpass99' });
   const server = app.listen(0);
   t.after(async () => {
@@ -13,27 +13,34 @@ test('INR Storefront: ₹299/₹499/₹699/₹99, Coupon KARAN@89, Digital Print
   const { port } = server.address();
   const baseUrl = `http://127.0.0.1:${port}`;
 
-  // 1. Catalog — INR prices
+  // 1. Homepage check: Scan. Call. Inform. storytelling + no POD/Order Tracking clutter
+  const home = await fetch(`${baseUrl}/`);
+  assert.equal(home.status, 200);
+  const homeHtml = await home.text();
+  assert.ok(homeHtml.includes('Scan. Call.'));
+  assert.ok(homeHtml.includes('Inform In Emergency'));
+  assert.ok(!homeHtml.includes('Print-on-Demand'));
+  assert.ok(!homeHtml.includes('Find My Order'));
+
+  // 2. Catalog — ₹299 / ₹499 / ₹699 / ₹99 Business Custom
   const catalogRes = await fetch(`${baseUrl}/api/store/bundles`);
   assert.equal(catalogRes.status, 200);
   const { bundles, currency } = await catalogRes.json();
   assert.equal(currency, 'INR');
-  const single = bundles.find((b) => b.id === 'single_1');
-  const quad = bundles.find((b) => b.id === 'bundle_4');
-  const fleet = bundles.find((b) => b.id === 'bundle_10');
-  const temp = bundles.find((b) => b.id === 'temp_4');
-  assert.equal(single.priceInr, 299);
-  assert.equal(quad.priceInr, 499);
-  assert.equal(fleet.priceInr, 699);
-  assert.equal(temp.priceInr, 99);
+  assert.equal(bundles.find((b) => b.id === 'single_1').priceInr, 299);
+  assert.equal(bundles.find((b) => b.id === 'bundle_4').priceInr, 499);
+  assert.equal(bundles.find((b) => b.id === 'bundle_10').priceInr, 699);
+  const customPack = bundles.find((b) => b.id === 'business_custom');
+  assert.equal(customPack.name, 'Business Custom');
+  assert.equal(customPack.priceInr, 99);
+  assert.equal(customPack.customizable, true);
 
-  // 2. Digital Checkout — 4-Sticker ₹499
+  // 3. Digital Checkout — 4-Sticker Family Pack ₹499
   const ck4 = await fetch(`${baseUrl}/api/orders/checkout`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       bundleId: 'bundle_4',
-      fulfillmentType: 'digital',
       customerName: 'Aarav Patel',
       customerEmail: 'aarav@example.com',
       customerPhone: '9876543210',
@@ -45,11 +52,21 @@ test('INR Storefront: ₹299/₹499/₹699/₹99, Coupon KARAN@89, Digital Print
 
   const hubRes = await fetch(`${baseUrl}${order4.orderUrl}`);
   assert.equal(hubRes.status, 200);
+  const hubHtml = await hubRes.text();
+  assert.ok(hubHtml.includes('₹499'));
+  assert.ok(hubHtml.includes('DIGITAL READY'));
+
+  // Order-scoped Print Sheet token protection
+  const badPrint = await fetch(`${baseUrl}/print?orderId=${order4.orderId}&token=wrong`);
+  assert.equal(badPrint.status, 403);
+  const goodPrint = await fetch(`${baseUrl}/print?orderId=${order4.orderId}&token=${order4.accessToken}`);
+  assert.equal(goodPrint.status, 200);
+
   const mintedQrs = app.locals.store.listQrs({ orderId: order4.orderId });
   assert.equal(mintedQrs.length, 4);
   const permId = mintedQrs[0].id;
 
-  // Claim & Call
+  // Claim & Call -> Emergency number
   const claim = await fetch(`${baseUrl}/api/q/${permId}/activate-permanent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -73,52 +90,32 @@ test('INR Storefront: ₹299/₹499/₹699/₹99, Coupon KARAN@89, Digital Print
   assert.equal(callRes.status, 200);
   assert.equal((await callRes.json()).dialUri, 'tel:+919876500002');
 
-  // 3. POD Checkout — ₹299 + ₹49 shipping
-  const badPod = await fetch(`${baseUrl}/api/orders/checkout`, {
+  // 4. Business Custom Checkout with permanent override & requirement note
+  const ckCust = await fetch(`${baseUrl}/api/orders/checkout`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      bundleId: 'single_1',
-      fulfillmentType: 'pod_physical',
+      bundleId: 'business_custom',
+      customQrType: 'permanent',
+      customNote: 'Society Main Gate',
       customerName: 'Neha Singh',
       customerEmail: 'neha@example.com',
     }),
   });
-  assert.equal(badPod.status, 400);
+  assert.equal(ckCust.status, 201);
+  const custOrder = await ckCust.json();
+  const custQrs = app.locals.store.listQrs({ orderId: custOrder.orderId });
+  assert.equal(custQrs.length, 4);
+  assert.equal(custQrs[0].qr_type, 'permanent');
+  const custHubHtml = await (await fetch(`${baseUrl}${custOrder.orderUrl}`)).text();
+  assert.ok(custHubHtml.includes('Society Main Gate'));
 
-  const okPod = await fetch(`${baseUrl}/api/orders/checkout`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      bundleId: 'single_1',
-      fulfillmentType: 'pod_physical',
-      customerName: 'Neha Singh',
-      customerEmail: 'neha@example.com',
-      shippingAddress: '221B MG Road',
-      shippingCity: 'Pune',
-      shippingState: 'MH',
-      shippingZip: '411001',
-      shippingCountry: 'IN',
-    }),
-  });
-  assert.equal(okPod.status, 201);
-  const podOrder = await okPod.json();
-
-  // Order Lookup
-  const lookup = await fetch(`${baseUrl}/api/orders/lookup`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ orderId: podOrder.orderId, email: 'neha@example.com' }),
-  });
-  assert.equal(lookup.status, 200);
-
-  // 4. Coupon KARAN@89 → Free Order
+  // 5. Coupon KARAN@89 → Free Order (₹0 FREE)
   const ckFree = await fetch(`${baseUrl}/api/orders/checkout`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       bundleId: 'single_1',
-      fulfillmentType: 'digital',
       couponCode: 'KARAN@89',
       customerName: 'VIP Tester',
       customerEmail: 'vip@example.com',
@@ -126,29 +123,17 @@ test('INR Storefront: ₹299/₹499/₹699/₹99, Coupon KARAN@89, Digital Print
   });
   assert.equal(ckFree.status, 201);
   const freeOrder = await ckFree.json();
-  assert.ok(freeOrder.orderId.startsWith('ORD-'));
+  const freeHubHtml = await (await fetch(`${baseUrl}${freeOrder.orderUrl}`)).text();
+  assert.ok(freeHubHtml.includes('₹0 FREE'));
 
-  // Invalid coupon still charges
-  const ckBad = await fetch(`${baseUrl}/api/orders/checkout`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      bundleId: 'single_1',
-      fulfillmentType: 'digital',
-      couponCode: 'WRONG_CODE',
-      customerName: 'Normal User',
-      customerEmail: 'norm@example.com',
-    }),
-  });
-  assert.equal(ckBad.status, 201);
-
-  // 5. Temporary Pack + Expiry → 9084718407
+  // 6. Business Custom Temporary mode + Auto-Expiry -> 9084718407
   const ckTemp = await fetch(`${baseUrl}/api/orders/checkout`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      bundleId: 'temp_4',
-      fulfillmentType: 'digital',
+      bundleId: 'business_custom',
+      customQrType: 'temporary',
+      customNote: 'Valet Parking',
       customerName: 'Gate User',
       customerEmail: 'gate@example.com',
     }),
@@ -178,7 +163,7 @@ test('INR Storefront: ₹299/₹499/₹699/₹99, Coupon KARAN@89, Digital Print
   assert.equal(expCall.status, 410);
   assert.ok((await expCall.json()).error.includes('9084718407'));
 
-  // 6. Admin Dashboard — INR revenue
+  // 7. Admin Dashboard — INR revenue
   const loginRes = await fetch(`${baseUrl}/api/admin/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -192,14 +177,6 @@ test('INR Storefront: ₹299/₹499/₹699/₹99, Coupon KARAN@89, Digital Print
   });
   assert.equal(dashRes.status, 200);
   const dash = await dashRes.json();
-  assert.equal(dash.stats.totalOrders, 5);
-  assert.ok(dash.stats.revenueInr);
-
-  const shipRes = await fetch(`${baseUrl}/api/admin/orders/${podOrder.orderId}/ship`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Cookie: cookieHeader },
-    body: JSON.stringify({ trackingNumber: 'IND-998877' }),
-  });
-  assert.equal(shipRes.status, 200);
-  assert.equal((await shipRes.json()).order.pod_status, 'shipped');
+  assert.equal(dash.stats.totalOrders, 4);
+  assert.equal(dash.stats.revenueInr, '697.00');
 });

@@ -226,7 +226,7 @@ async function renderOrderHubHtml({ order, qrs, baseUrl }) {
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Order ${escapeHtml(order.id)} — Digital Print &amp; Tracking</title>
+<title>Order ${escapeHtml(order.id)} — Download Your Stickers</title>
 <style>
 :root{--void:#05070c;--card:rgba(13,18,32,.9);--blue:#2b59ff;--blue-s:#60a5fa;--lime:#c4ff00;--txt:#f8fafc;--mut:#8b9bb4}
 *{box-sizing:border-box}
@@ -260,9 +260,9 @@ body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;bac
 <div class="wrap">
   <div class="topbar">
     <div>
-      <span class="pill pill-lime">ORDER CONFIRMED</span>
+      <span class="pill pill-lime">STICKERS READY TO DOWNLOAD</span>
       <h1 style="margin:6px 0 2px;font-size:24px;">Order ${escapeHtml(order.id)}</h1>
-      <div style="font-size:12px;color:var(--mut);">Save this link to re-download your stickers anytime</div>
+      <div style="font-size:12px;color:var(--mut);">Download PNG / SVG or print your A4 sheet. Scan any sticker once to activate emergency details.</div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
       <a class="btn btn-lime" href="${printUrl}" target="_blank">Print Full Sheet (PDF)</a>
@@ -272,14 +272,14 @@ body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;bac
 
   <div class="card">
     <div class="meta-grid">
-      <div class="meta-box"><div class="k">Bundle</div><div class="v">${escapeHtml(order.bundle_name)} (${order.quantity} QR)</div></div>
-      <div class="meta-box"><div class="k">Total Paid</div><div class="v" style="color:var(--lime);">₹${totalInr}</div></div>
-      <div class="meta-box"><div class="k">Delivery</div><div class="v">${order.fulfillment_type === 'digital' ? 'Instant Digital Print' : 'Physical Print-on-Demand'}</div></div>
-      <div class="meta-box"><div class="k">Fulfillment Status</div><div class="v">${escapeHtml(order.pod_status.toUpperCase())}${order.tracking_number ? ` · ${escapeHtml(order.tracking_number)}` : ''}</div></div>
+      <div class="meta-box"><div class="k">Pack</div><div class="v">${escapeHtml(order.bundle_name)} (${order.quantity} QR)</div></div>
+      <div class="meta-box"><div class="k">Paid</div><div class="v" style="color:var(--lime);">${Number(totalInr) === 0 ? '₹0 FREE' : `₹${totalInr}`}</div></div>
+      <div class="meta-box"><div class="k">QR Mode</div><div class="v">${escapeHtml(String(order.qr_type || '').toUpperCase())}</div></div>
+      <div class="meta-box"><div class="k">Status</div><div class="v">DIGITAL READY</div></div>
     </div>
     ${
-      order.fulfillment_type === 'pod_physical'
-        ? `<div style="font-size:12px;color:#cbd5e1;">Shipping to: <b>${escapeHtml(order.customer_name)}</b>, ${escapeHtml(order.shipping_address)}, ${escapeHtml(order.shipping_city)}, ${escapeHtml(order.shipping_state)} ${escapeHtml(order.shipping_zip)} (${escapeHtml(order.shipping_country)}) · Digital copies are also unlocked below.</div>`
+      order.custom_note
+        ? `<div style="font-size:12px;color:#cbd5e1;margin-top:8px;">Custom Requirement: <b>${escapeHtml(order.custom_note)}</b></div>`
         : ''
     }
   </div>
