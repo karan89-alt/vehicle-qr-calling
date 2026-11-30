@@ -110,14 +110,26 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
     });
   });
 
+  app.post('/api/store/validate-coupon', (req, res) => {
+    const coupon = validateCoupon(req.body?.couponCode);
+    if (!coupon) {
+      return res.json({ valid: false });
+    }
+    return res.json({
+      valid: true,
+      free: coupon.type === 'free',
+      label: coupon.label,
+    });
+  });
+
   app.post('/api/orders/checkout', async (req, res) => {
     const {
       bundleId,
       customQrType = '',
       customNote = '',
       couponCode = '',
-      customerName,
-      customerEmail,
+      customerName = '',
+      customerEmail = '',
       customerPhone = '',
     } = req.body || {};
 
@@ -125,12 +137,12 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
     if (!bundle) {
       return res.status(400).json({ error: 'Selected bundle not found' });
     }
-    if (!customerName || String(customerName).trim().length < 2) {
-      return res.status(400).json({ error: 'Your name is required' });
-    }
-    if (!customerEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(customerEmail).trim())) {
-      return res.status(400).json({ error: 'A valid email is required for your download link' });
-    }
+
+    const cleanName = String(customerName || '').trim() || 'Instant Buyer';
+    const rawEmail = String(customerEmail || '').trim();
+    const hasRealEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail);
+    const cleanEmail = hasRealEmail ? rawEmail : 'instant@parkpulse.qr';
+
     if (customerPhone && !isValidPhone(customerPhone)) {
       return res.status(400).json({ error: 'Invalid phone number' });
     }
@@ -158,8 +170,8 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
         fulfillmentType: 'digital',
         paymentStatus: 'pending',
         paymentProvider: 'stripe',
-        customerName,
-        customerEmail,
+        customerName: cleanName,
+        customerEmail: cleanEmail,
         customerPhone: customerPhone ? normalizePhone(customerPhone) : '',
         couponCode: coupon ? coupon.code : null,
       });
@@ -168,13 +180,15 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
         mode: 'payment',
         success_url: `${baseUrl}/order/${created.order.id}?token=${created.order.access_token}&stripe_session={CHECKOUT_SESSION_ID}`,
         cancel_url: `${baseUrl}/?cancelled=1`,
-        customer_email: created.order.customer_email,
         'line_items[0][price_data][currency]': 'inr',
         'line_items[0][price_data][unit_amount]': String(totalPaise),
         'line_items[0][price_data][product_data][name]': `${bundle.name} (${bundle.quantity} QR Digital Pack)`,
         'line_items[0][quantity]': '1',
         'metadata[order_id]': created.order.id,
       });
+      if (hasRealEmail) {
+        params.set('customer_email', created.order.customer_email);
+      }
 
       const stripeRes = await fetch('https://api.stripe.com/v1/checkout/sessions', {
         method: 'POST',
@@ -206,8 +220,8 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
       paymentStatus: 'paid',
       paymentProvider: isFree ? 'coupon_free' : 'test_checkout',
       paymentRef: isFree ? coupon.code : null,
-      customerName,
-      customerEmail,
+      customerName: cleanName,
+      customerEmail: cleanEmail,
       customerPhone: customerPhone ? normalizePhone(customerPhone) : '',
       couponCode: coupon ? coupon.code : null,
     });
