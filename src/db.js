@@ -192,7 +192,7 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
 
   function createOrderWithQrs({
     bundle,
-    fulfillmentType,
+    fulfillmentType = 'digital',
     paymentStatus = 'paid',
     paymentProvider = 'test_checkout',
     paymentRef = null,
@@ -203,13 +203,16 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
     shippingCity = '',
     shippingState = '',
     shippingZip = '',
-    shippingCountry = 'US',
+    shippingCountry = 'IN',
+    couponCode = null,
   }) {
     const orderId = generateOrderId();
     const accessToken = generateAccessToken();
     const now = new Date().toISOString();
-    const shippingCents = fulfillmentType === 'pod_physical' ? bundle.podShippingCents : 0;
-    const totalCents = bundle.priceCents + shippingCents;
+    const isFree = couponCode && String(couponCode).toUpperCase() === 'KARAN@89';
+    const subtotalCents = isFree ? 0 : (bundle.pricePaise ?? bundle.priceCents ?? 0);
+    const shippingCents = fulfillmentType === 'pod_physical' && !isFree ? (bundle.podShippingPaise ?? bundle.podShippingCents ?? 0) : 0;
+    const totalCents = isFree ? 0 : subtotalCents + shippingCents;
     const initialPodStatus = fulfillmentType === 'digital' ? 'digital_ready' : 'queued_for_print';
 
     db.prepare(`
@@ -228,13 +231,13 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
       bundle.name,
       bundle.qrType,
       bundle.quantity,
-      bundle.priceCents,
+      subtotalCents,
       shippingCents,
       totalCents,
       fulfillmentType,
       paymentStatus,
       paymentProvider,
-      paymentRef,
+      paymentRef || null,
       fulfillmentType === 'digital' ? 'none' : 'manual_queue',
       initialPodStatus,
       customerName.trim(),

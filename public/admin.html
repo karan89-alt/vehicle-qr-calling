@@ -175,7 +175,7 @@
 
       document.getElementById('statsGrid').innerHTML = `
         <div class="stat"><div class="k">Orders</div><div class="v">${d.stats.totalOrders}</div></div>
-        <div class="stat"><div class="k">Revenue</div><div class="v" style="color:var(--lime);">$${esc(d.stats.revenueUsd)}</div></div>
+        <div class="stat"><div class="k">Revenue</div><div class="v" style="color:var(--lime);">₹${esc(d.stats.revenueInr || '0.00')}</div></div>
         <div class="stat"><div class="k">POD Pending</div><div class="v">${d.stats.podPending}</div></div>
         <div class="stat"><div class="k">Total QRs</div><div class="v">${d.stats.totalQrs}</div></div>
         <div class="stat"><div class="k">Active QRs</div><div class="v" style="color:var(--lime);">${d.stats.activeQrs}</div></div>
@@ -189,7 +189,7 @@
             <td><code><b>${esc(o.id)}</b></code><br/><small style="color:var(--muted);">${esc(new Date(o.created_at).toLocaleString())}</small></td>
             <td><b>${esc(o.customer_name)}</b><br/><small>${esc(o.customer_email)}</small></td>
             <td>${esc(o.bundle_name)} (${o.quantity})</td>
-            <td><b style="color:var(--lime);">$${(o.total_cents / 100).toFixed(2)}</b><br/><small>${esc(o.payment_status)}</small></td>
+            <td><b style="color:var(--lime);">₹${(o.total_cents / 100).toFixed(0)}</b><br/><small>${esc(o.payment_status)}</small></td>
             <td>${o.fulfillment_type === 'digital' ? '<span class="pill pill-lime">DIGITAL</span>' : '<span class="pill pill-blue">POD MAIL</span>'}${o.shipping_address ? `<br/><small>${esc(o.shipping_address)}, ${esc(o.shipping_city)} ${esc(o.shipping_zip)}</small>` : ''}</td>
             <td><span class="pill pill-blue">${esc(o.pod_status)}</span>${o.tracking_number ? `<br/><small>${esc(o.tracking_number)}</small>` : ''}</td>
             <td><div class="row">

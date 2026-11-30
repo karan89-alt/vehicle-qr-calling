@@ -2,7 +2,7 @@ const crypto = require('node:crypto');
 const path = require('node:path');
 const express = require('express');
 const QRCode = require('qrcode');
-const { BUNDLES, getBundleById } = require('./catalog');
+const { BUNDLES, getBundleById, validateCoupon } = require('./catalog');
 const { createStore } = require('./db');
 const { submitToPrintOnDemand } = require('./pod');
 const { isValidPhone, normalizePhone } = require('./phone');
@@ -105,6 +105,7 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
   app.get('/api/store/bundles', (_req, res) => {
     res.json({
       bundles: BUNDLES,
+      currency: 'INR',
       paymentMode: process.env.STRIPE_SECRET_KEY ? 'stripe' : 'test_checkout',
       podProvider: process.env.POD_PROVIDER || 'manual_queue',
     });
@@ -114,6 +115,7 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
     const {
       bundleId,
       fulfillmentType = 'digital',
+      couponCode = '',
       customerName,
       customerEmail,
       customerPhone = '',
@@ -121,7 +123,7 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
       shippingCity = '',
       shippingState = '',
       shippingZip = '',
-      shippingCountry = 'US',
+      shippingCountry = 'IN',
     } = req.body || {};
 
     const bundle = getBundleById(bundleId);
@@ -147,11 +149,18 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
       }
     }
 
+    // Coupon validation
+    const coupon = validateCoupon(couponCode);
+    const isFree = coupon && coupon.type === 'free';
+
     const baseUrl = resolveBaseUrl(req);
+    const shippingPaise = fulfillmentType === 'pod_physical' ? bundle.podShippingPaise : 0;
+    const totalPaise = isFree ? 0 : bundle.pricePaise + shippingPaise;
+
     const stripeKey = process.env.STRIPE_SECRET_KEY;
 
-    // Real Stripe Checkout mode when STRIPE_SECRET_KEY is configured
-    if (stripeKey) {
+    // Real Stripe Checkout mode when STRIPE_SECRET_KEY is configured (and order is not free)
+    if (stripeKey && !isFree) {
       const created = store.createOrderWithQrs({
         bundle,
         fulfillmentType,
@@ -165,17 +174,16 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
         shippingState,
         shippingZip,
         shippingCountry,
+        couponCode: coupon ? coupon.code : null,
       });
 
-      const shippingCents = fulfillmentType === 'pod_physical' ? bundle.podShippingCents : 0;
-      const totalCents = bundle.priceCents + shippingCents;
       const params = new URLSearchParams({
         mode: 'payment',
         success_url: `${baseUrl}/order/${created.order.id}?token=${created.order.access_token}&stripe_session={CHECKOUT_SESSION_ID}`,
         cancel_url: `${baseUrl}/?cancelled=1`,
         customer_email: created.order.customer_email,
-        'line_items[0][price_data][currency]': 'usd',
-        'line_items[0][price_data][unit_amount]': String(totalCents),
+        'line_items[0][price_data][currency]': 'inr',
+        'line_items[0][price_data][unit_amount]': String(totalPaise),
         'line_items[0][price_data][product_data][name]': `${bundle.name} (${fulfillmentType === 'digital' ? 'Digital Print' : 'Physical POD'})`,
         'line_items[0][quantity]': '1',
         'metadata[order_id]': created.order.id,
@@ -202,12 +210,13 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
       });
     }
 
-    // Test Checkout Mode (instant paid order + immediate digital print + POD queue)
+    // Test Checkout Mode / Free Coupon (instant paid order + immediate digital print + POD queue)
     const { order, qrs } = store.createOrderWithQrs({
       bundle,
       fulfillmentType,
       paymentStatus: 'paid',
-      paymentProvider: 'test_checkout',
+      paymentProvider: isFree ? 'coupon_free' : 'test_checkout',
+      paymentRef: isFree ? coupon.code : null,
       customerName,
       customerEmail,
       customerPhone: customerPhone ? normalizePhone(customerPhone) : '',
@@ -216,6 +225,7 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
       shippingState,
       shippingZip,
       shippingCountry,
+      couponCode: coupon ? coupon.code : null,
     });
 
     if (fulfillmentType === 'pod_physical') {
@@ -451,7 +461,7 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
       baseUrl: resolveBaseUrl(req),
       stats: {
         totalOrders: orders.length,
-        revenueUsd: (revenueCents / 100).toFixed(2),
+        revenueInr: (revenueCents / 100).toFixed(2),
         podPending: orders.filter((o) => o.fulfillment_type === 'pod_physical' && o.pod_status !== 'shipped').length,
         totalQrs: qrs.length,
         activeQrs: qrs.filter((q) => q.status === 'active').length,

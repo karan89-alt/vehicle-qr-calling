@@ -218,7 +218,7 @@ async function renderOrderHubHtml({ order, qrs, baseUrl }) {
     `);
   }
 
-  const totalUsd = (order.total_cents / 100).toFixed(2);
+  const totalInr = (order.total_cents / 100).toFixed(0);
   const printUrl = `/print?orderId=${encodeURIComponent(order.id)}&token=${encodeURIComponent(order.access_token)}`;
 
   return `<!DOCTYPE html>
@@ -273,7 +273,7 @@ body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;bac
   <div class="card">
     <div class="meta-grid">
       <div class="meta-box"><div class="k">Bundle</div><div class="v">${escapeHtml(order.bundle_name)} (${order.quantity} QR)</div></div>
-      <div class="meta-box"><div class="k">Total Paid</div><div class="v" style="color:var(--lime);">$${totalUsd}</div></div>
+      <div class="meta-box"><div class="k">Total Paid</div><div class="v" style="color:var(--lime);">₹${totalInr}</div></div>
       <div class="meta-box"><div class="k">Delivery</div><div class="v">${order.fulfillment_type === 'digital' ? 'Instant Digital Print' : 'Physical Print-on-Demand'}</div></div>
       <div class="meta-box"><div class="k">Fulfillment Status</div><div class="v">${escapeHtml(order.pod_status.toUpperCase())}${order.tracking_number ? ` · ${escapeHtml(order.tracking_number)}` : ''}</div></div>
     </div>
