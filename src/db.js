@@ -89,7 +89,6 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
     );
 
     CREATE INDEX IF NOT EXISTS idx_orders_email ON orders(customer_email, id);
-    CREATE INDEX IF NOT EXISTS idx_qr_order ON qr_codes(order_id);
     CREATE INDEX IF NOT EXISTS idx_qr_type_status ON qr_codes(qr_type, status);
     CREATE INDEX IF NOT EXISTS idx_calls_qr ON call_logs(qr_id, id DESC);
   `);
@@ -99,6 +98,7 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
   if (!qrCols.includes('order_id')) {
     db.exec('ALTER TABLE qr_codes ADD COLUMN order_id TEXT REFERENCES orders(id) ON DELETE SET NULL;');
   }
+  db.exec('CREATE INDEX IF NOT EXISTS idx_qr_order ON qr_codes(order_id);');
 
   function formatRow(row, includeNumbers = false) {
     if (!row) return null;
