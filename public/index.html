@@ -347,6 +347,7 @@
       grid-template-columns: 1fr 1fr;
       gap: 18px;
       margin-bottom: 22px;
+      align-items: stretch;
     }
     @media (max-width: 840px) { .grid-2 { grid-template-columns: 1fr; } }
 
@@ -362,6 +363,39 @@
       transition: border-color 0.25s, transform 0.25s;
       animation: fadeUp 0.55s cubic-bezier(.22,1,.36,1) both;
     }
+    .card.perm-card, .card.temp-card {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 0;
+    }
+    .card.perm-card form, .card.temp-card form {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .perm-preview-box {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: rgba(43, 89, 255, 0.07);
+      border: 1px dashed rgba(43, 89, 255, 0.35);
+      border-radius: 14px;
+      padding: 16px;
+      margin: 6px 0 14px;
+      gap: 8px;
+    }
+    .perm-preview-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: #cbd5e1;
+      padding: 6px 10px;
+      border-radius: 9px;
+      background: rgba(5, 7, 12, 0.55);
+    }
+    .perm-preview-row b { color: var(--electric-soft); font-size: 11px; letter-spacing: 0.5px; }
     .card.perm-card:hover { border-color: rgba(43, 89, 255, 0.65); }
     .card.temp-card { border-color: rgba(196, 255, 0, 0.25); }
     .card.temp-card:hover { border-color: rgba(196, 255, 0, 0.65); }
@@ -488,7 +522,7 @@
     }
     .btn-danger:hover { background: rgba(255, 59, 92, 0.26); color: #fff; }
     .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
-    .btn-full { width: 100%; margin-top: 14px; padding: 13px; font-size: 14px; }
+    .btn-full { width: 100%; margin-top: auto; padding: 13px; font-size: 14px; }
 
     .pill {
       display: inline-flex;
@@ -605,10 +639,10 @@
     <!-- Hero + Interactive Storytelling Stage -->
     <section class="hero">
       <div>
-        <div class="eyebrow"><span></span> Privacy-First Vehicle Contact</div>
+        <div class="eyebrow"><span></span> Instant Vehicle Contact</div>
         <h1>
           Scan Sticker.<br />
-          <span class="grad-text">Zero Number Leak.</span>
+          <span class="grad-text">1-Tap Owner Call.</span>
         </h1>
         <div class="hero-metrics">
           <div class="metric-chip">
@@ -661,7 +695,7 @@
               </div>
             </div>
             <div class="beat-title">1-Tap Call</div>
-            <div class="beat-tag">Numbers Hidden</div>
+            <div class="beat-tag">Direct Dialer</div>
           </div>
         </div>
         <div class="story-caption" id="storyCaption">
@@ -685,17 +719,13 @@
           <span class="micro-tag">Emergency No.</span>
         </div>
         <form id="permGenForm">
-          <label>Quantity</label>
-          <div class="qty-pills" id="permQtyPills">
-            <button type="button" class="q-pill active" data-q="1">1</button>
-            <button type="button" class="q-pill" data-q="5">5</button>
-            <button type="button" class="q-pill" data-q="10">10</button>
-            <button type="button" class="q-pill" data-q="25">25</button>
+          <div class="perm-preview-box">
+            <div class="perm-preview-row"><span>Output</span><b>1 Printable QR Sticker</b></div>
+            <div class="perm-preview-row"><span>1st Scan Collects</span><b>Vehicle · Mob · Alt · Emergency</b></div>
+            <div class="perm-preview-row"><span>Validity</span><b>Lifetime Active</b></div>
           </div>
-          <input id="permQty" type="number" min="1" max="100" value="1" required />
           <button type="submit" class="btn btn-electric btn-full">Generate Permanent QR</button>
         </form>
-        <div id="permMsg"></div>
       </section>
 
       <!-- Temporary QR Generator -->
@@ -711,24 +741,16 @@
           <span class="micro-tag">Auto-Lock → 9084718407</span>
         </div>
         <form id="tempGenForm">
-          <div class="row">
-            <div style="flex:1">
-              <label>Quantity</label>
-              <input id="tempQty" type="number" min="1" max="100" value="1" required />
-            </div>
-            <div style="flex:1">
-              <label>Expiry Hours</label>
-              <input id="tempHours" type="number" step="any" min="0.1" max="720" value="4" />
-            </div>
-          </div>
-          <div class="qty-pills" id="tempHourPills" style="margin-top:8px;">
+          <label>Expiry Hours</label>
+          <div class="qty-pills" id="tempHourPills">
             <button type="button" class="q-pill" data-h="1">1h</button>
             <button type="button" class="q-pill" data-h="2">2h</button>
             <button type="button" class="q-pill active" data-h="4">4h</button>
             <button type="button" class="q-pill" data-h="12">12h</button>
             <button type="button" class="q-pill" data-h="24">24h</button>
           </div>
-          <div class="row">
+          <input id="tempHours" type="number" step="any" min="0.1" max="720" value="4" />
+          <div class="row" style="margin-bottom:16px;">
             <div style="flex:1">
               <label>Mobile No. (Blank = Fill on Scan)</label>
               <input id="tempMobile" type="tel" placeholder="Optional now" />
@@ -740,9 +762,9 @@
           </div>
           <button type="submit" class="btn btn-lime btn-full">Generate Temporary QR</button>
         </form>
-        <div id="tempMsg"></div>
       </section>
     </div>
+    <div id="genBanner" style="margin:-8px 0 18px;"></div>
 
     <!-- QR Vault -->
     <section class="card">
@@ -787,7 +809,7 @@
     const captions = [
       '01 · Generate crisp stickers & export PDF/PNG in one click.',
       '02 · First scan claims the sticker with vehicle & contact info.',
-      '03 · Anyone calls privately in 1 tap — expired temp passes auto-lock.'
+      '03 · Anyone connects in 1 tap — expired temp passes auto-lock.'
     ];
     let storyIdx = 0;
     const beats = document.querySelectorAll('.story-beat');
@@ -801,14 +823,7 @@
     });
     setInterval(() => setStoryStep((storyIdx + 1) % 3), 3400);
 
-    // Quick quantity & hour pills
-    document.querySelectorAll('#permQtyPills .q-pill').forEach((p) => {
-      p.onclick = () => {
-        document.querySelectorAll('#permQtyPills .q-pill').forEach((x) => x.classList.remove('active'));
-        p.classList.add('active');
-        document.getElementById('permQty').value = p.dataset.q;
-      };
-    });
+    // Quick hour pills
     document.querySelectorAll('#tempHourPills .q-pill').forEach((p) => {
       p.onclick = () => {
         document.querySelectorAll('#tempHourPills .q-pill').forEach((x) => x.classList.remove('active'));
@@ -939,15 +954,15 @@
 
     document.getElementById('permGenForm').onsubmit = async (e) => {
       e.preventDefault();
-      const msg = document.getElementById('permMsg');
+      const msg = document.getElementById('genBanner');
       msg.innerHTML = '';
       try {
         const res = await api('/api/qrs/permanent', {
           method: 'POST',
-          body: JSON.stringify({ quantity: Number(document.getElementById('permQty').value) }),
+          body: JSON.stringify({ quantity: 1 }),
         });
-        const ids = res.qrs.map((q) => q.id).join(',');
-        msg.innerHTML = `<div class="msg msg-ok"><span><b>${res.qrs.length}</b> Permanent QR ready</span><a class="btn btn-lime btn-sm" href="/print?ids=${encodeURIComponent(ids)}" target="_blank">Print Now</a></div>`;
+        const qr = res.qrs[0];
+        msg.innerHTML = `<div class="msg msg-ok"><span><b>Permanent QR Ready:</b> <code>${esc(qr.id)}</code></span><div class="row"><a class="btn btn-electric btn-sm" href="/q/${encodeURIComponent(qr.id)}" target="_blank">Open Scan</a><a class="btn btn-lime btn-sm" href="/print?ids=${encodeURIComponent(qr.id)}" target="_blank">Print Now</a></div></div>`;
         showToast('Permanent QR generated');
         await loadAll();
       } catch (err) {
@@ -957,20 +972,20 @@
 
     document.getElementById('tempGenForm').onsubmit = async (e) => {
       e.preventDefault();
-      const msg = document.getElementById('tempMsg');
+      const msg = document.getElementById('genBanner');
       msg.innerHTML = '';
       try {
         const res = await api('/api/qrs/temporary', {
           method: 'POST',
           body: JSON.stringify({
-            quantity: Number(document.getElementById('tempQty').value),
+            quantity: 1,
             mobileNumber: document.getElementById('tempMobile').value.trim(),
             altNumber: document.getElementById('tempAlt').value.trim(),
             durationHours: Number(document.getElementById('tempHours').value),
           }),
         });
-        const ids = res.qrs.map((q) => q.id).join(',');
-        msg.innerHTML = `<div class="msg msg-ok"><span><b>${res.qrs.length}</b> Temporary QR ready</span><a class="btn btn-lime btn-sm" href="/print?ids=${encodeURIComponent(ids)}" target="_blank">Print Now</a></div>`;
+        const qr = res.qrs[0];
+        msg.innerHTML = `<div class="msg msg-ok"><span><b>Temporary QR Ready:</b> <code>${esc(qr.id)}</code></span><div class="row"><a class="btn btn-electric btn-sm" href="/q/${encodeURIComponent(qr.id)}" target="_blank">Open Scan</a><a class="btn btn-lime btn-sm" href="/print?ids=${encodeURIComponent(qr.id)}" target="_blank">Print Now</a></div></div>`;
         document.getElementById('tempMobile').value = '';
         document.getElementById('tempAlt').value = '';
         showToast('Temporary QR generated');

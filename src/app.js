@@ -99,7 +99,7 @@ input:focus{border-color:var(--lime);box-shadow:0 0 0 3px rgba(196,255,0,.18)}
 <div class="glow g2"></div>
 <div class="wrap">
   <div class="card" id="app">Loading...</div>
-  <div class="foot">Privacy Shield Active • Zero Number Exposed</div>
+  <div class="foot">Vehicle QR Calling • 1-Tap Direct Call</div>
 </div>
 <script>
 const D=${JSON.stringify(payload)};
