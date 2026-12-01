@@ -302,7 +302,7 @@
     .how-title { font-size: 15px; font-weight: 700; margin: 0 0 5px; letter-spacing: -0.02em; line-height: 1.3; }
     .how-desc { font-size: 12px; color: var(--muted); margin: 0; line-height: 1.45; }
 
-    /* Packs Comparison Rows: Tier stacked vertically, Monthly & Lifetime side-by-side in each row */
+    /* Packs Comparison Rows: Glowing outer tier box, very subtle inner card outlines */
     .tier-stack {
       display: flex;
       flex-direction: column;
@@ -310,11 +310,14 @@
       margin-bottom: 68px;
     }
     .tier-block {
-      background: linear-gradient(155deg, rgba(11, 16, 30, 0.82), rgba(7, 10, 19, 0.85));
-      border: 1px solid rgba(43, 89, 255, 0.24);
+      background: linear-gradient(155deg, rgba(11, 16, 30, 0.86), rgba(7, 10, 19, 0.9));
+      border: 1px solid rgba(59, 130, 246, 0.45);
       border-radius: 24px;
       padding: 22px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.32);
+      box-shadow:
+        0 0 28px rgba(43, 89, 255, 0.16),
+        0 18px 40px rgba(0, 0, 0, 0.36),
+        inset 0 1px 0 rgba(96, 165, 250, 0.18);
     }
     .tier-head {
       display: flex;
@@ -324,17 +327,47 @@
       gap: 10px;
       margin-bottom: 16px;
       padding-bottom: 12px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     }
     .tier-title-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    /* Classy Veteran-Emblem Style Glowing Flame Badge */
     .tier-qty-badge {
-      display: inline-flex; align-items: center;
-      background: rgba(196, 255, 0, 0.14);
-      border: 1px solid rgba(196, 255, 0, 0.45);
-      color: var(--lime);
-      font-size: 11px; font-weight: 800; letter-spacing: 0.6px;
-      padding: 4px 11px; border-radius: 999px;
+      position: relative;
+      overflow: hidden;
+      display: inline-flex; align-items: center; gap: 6px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(220, 38, 38, 0.14));
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: #fde68a;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.7px;
+      padding: 5px 12px; border-radius: 999px;
+      animation: emberBadgeGlow 3.2s ease-in-out infinite;
     }
+    .tier-qty-badge::after {
+      content: '';
+      position: absolute; top: 0; left: -120%; width: 55%; height: 100%;
+      background: linear-gradient(110deg, transparent, rgba(254, 243, 199, 0.28), transparent);
+      transform: skewX(-20deg);
+      animation: badgeSheen 4.8s ease-in-out infinite;
+    }
+    .flame-ico {
+      width: 13px; height: 13px; flex-shrink: 0;
+      filter: drop-shadow(0 0 5px rgba(251, 146, 60, 0.75));
+      animation: flameFlicker 2.4s ease-in-out infinite alternate;
+    }
+    @keyframes emberBadgeGlow {
+      0%, 100% { box-shadow: 0 0 10px rgba(245, 158, 11, 0.2), inset 0 0 8px rgba(245, 158, 11, 0.08); }
+      50% { box-shadow: 0 0 18px rgba(251, 146, 60, 0.42), inset 0 0 10px rgba(251, 191, 36, 0.16); }
+    }
+    @keyframes flameFlicker {
+      0% { transform: scale(1) translateY(0); filter: drop-shadow(0 0 4px rgba(251, 146, 60, 0.65)); }
+      100% { transform: scale(1.08) translateY(-0.5px); filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.9)); }
+    }
+    @keyframes badgeSheen {
+      0%, 60% { left: -120%; }
+      100% { left: 160%; }
+    }
+
     .tier-head h3 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
     .tier-head span.tier-sub { font-size: 13px; color: var(--muted); font-weight: 600; }
 
@@ -345,8 +378,8 @@
       align-items: stretch;
     }
     .custom-card-wrap .bundle-card {
-      border-color: rgba(96, 165, 250, 0.35);
-      background: linear-gradient(155deg, rgba(14, 21, 40, 0.92), rgba(9, 13, 24, 0.95));
+      border-color: rgba(255, 255, 255, 0.07);
+      background: linear-gradient(155deg, rgba(14, 21, 40, 0.78), rgba(9, 13, 24, 0.84));
     }
     @media (min-width: 720px) {
       .custom-card-wrap .b-feats {
@@ -357,9 +390,9 @@
     }
 
     .bundle-card {
-      background: var(--card);
-      backdrop-filter: blur(16px);
-      border: 1px solid var(--border);
+      background: rgba(13, 18, 32, 0.66);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.06);
       border-radius: 20px;
       padding: 22px 20px;
       display: flex;
@@ -367,11 +400,11 @@
       min-width: 0;
       transition: transform 0.28s cubic-bezier(.22,1,.36,1), border-color 0.28s;
     }
-    .bundle-card:hover { transform: translateY(-4px); border-color: rgba(43, 89, 255, 0.65); }
+    .bundle-card:hover { transform: translateY(-3px); border-color: rgba(255, 255, 255, 0.16); }
     .bundle-card.popular {
-      border-color: var(--lime);
-      background: linear-gradient(160deg, rgba(16, 24, 42, 0.96), rgba(10, 16, 26, 0.96));
-      box-shadow: 0 18px 42px rgba(196, 255, 0, 0.11);
+      border-color: rgba(196, 255, 0, 0.26);
+      background: linear-gradient(160deg, rgba(16, 24, 42, 0.85), rgba(10, 16, 26, 0.88));
+      box-shadow: none;
     }
 
     .b-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
@@ -948,7 +981,7 @@
 
         <div class="pay-total-row">
           <span>Total</span>
-          <strong id="ckTotal">₹299</strong>
+          <strong id="ckTotal">₹199</strong>
         </div>
 
         <button type="submit" id="ckSubmitBtn" class="btn btn-lime" style="width:100%;margin-top:14px;padding:15px;font-size:15px;">
@@ -1140,12 +1173,15 @@
       document.getElementById('checkoutBackdrop').classList.remove('open');
     };
 
+    const FLAME_SVG = `<svg class="flame-ico" viewBox="0 0 24 24" fill="none"><path d="M12.6 2.2c.3 2.9-1.1 5-2.8 6.8-1.4 1.5-2.5 3-2.5 5.1 0 2.9 2.3 5.2 5.2 5.2 3.1 0 5.5-2.4 5.5-5.7 0-2.6-1.3-4.9-2.8-6.7-.2 1.4-.9 2.4-1.9 3 .4-2.4.2-5.2-.7-7.7z" fill="#fb923c"/><path d="M12.4 9.5c.2 1.6-.6 2.8-1.5 3.7-.7.8-1.3 1.5-1.3 2.7 0 1.5 1.2 2.7 2.7 2.7 1.6 0 2.9-1.3 2.9-3 0-1.3-.6-2.5-1.4-3.4-.2.8-.6 1.3-1.1 1.6.2-1.2.1-2.8-.3-4.3z" fill="#fef08a"/></svg>`;
+
     function renderBundleCard(b) {
       const isMonthly = b.billingCycle === 'monthly';
+      const isLifetime = b.billingCycle === 'lifetime';
       const isCustom = Boolean(b.customizable);
       const priceStr = fmtInr(b.priceInr);
       const qtyWord = `${b.quantity} Sticker${b.quantity > 1 ? 's' : ''}`;
-      const perQr = !isCustom && b.quantity > 1 ? `₹${Math.round(b.priceInr / b.quantity)}/QR` : '';
+      const perQr = isLifetime && b.quantity > 1 ? `₹${Math.round(b.priceInr / b.quantity)}/QR` : '';
       const cardTitle = isCustom
         ? 'Business Custom (4 QRs)'
         : `${qtyWord} · ${b.billingLabel}`;
@@ -1191,7 +1227,7 @@
             <div class="tier-block">
               <div class="tier-head">
                 <div class="tier-title-group">
-                  <span class="tier-qty-badge">${qty} QR STICKER${qty > 1 ? 'S' : ''}</span>
+                  <span class="tier-qty-badge">${FLAME_SVG}<span>${qty} QR STICKER${qty > 1 ? 'S' : ''}</span></span>
                   <h3>${esc(headTitle)}</h3>
                 </div>
                 <span class="tier-sub">${esc(headSub)}</span>
@@ -1209,7 +1245,7 @@
           <div class="tier-block custom-card-wrap">
             <div class="tier-head">
               <div class="tier-title-group">
-                <span class="tier-qty-badge">${customBundle.quantity} CUSTOM QRs</span>
+                <span class="tier-qty-badge">${FLAME_SVG}<span>CUSTOM QR STICKER</span></span>
                 <h3>${esc(customBundle.tierTitle)}</h3>
               </div>
               <span class="tier-sub">${esc(customBundle.tierSubtitle)}</span>

@@ -37,8 +37,8 @@ const BUNDLES = [
     durationHours: null,
     customizable: false,
     quantity: 1,
-    priceInr: 299,
-    pricePaise: 29900,
+    priceInr: 199,
+    pricePaise: 19900,
     badge: 'LIFETIME · 1 QR',
     highlight: false,
     features: [
