@@ -23,7 +23,35 @@ function generateAccessToken() {
   return crypto.randomBytes(16).toString('hex');
 }
 
-function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
+function resolveDbPath(explicitPath) {
+  if (explicitPath) return explicitPath;
+  if (process.env.DB_PATH && process.env.DB_PATH.trim()) {
+    return process.env.DB_PATH.trim();
+  }
+  if (process.env.RAILWAY_VOLUME_MOUNT_PATH && process.env.RAILWAY_VOLUME_MOUNT_PATH.trim()) {
+    return path.join(process.env.RAILWAY_VOLUME_MOUNT_PATH.trim(), 'qr.db');
+  }
+  return path.join(process.cwd(), 'data', 'qr.db');
+}
+
+function normalizeSource(raw) {
+  const s = String(raw || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_.-]/g, '')
+    .slice(0, 60);
+  return s || 'direct';
+}
+
+function createStore(explicitDbPath) {
+  const dbPath = resolveDbPath(explicitDbPath);
+  const isPersistent =
+    dbPath !== ':memory:' &&
+    Boolean(
+      (process.env.DB_PATH && process.env.DB_PATH.trim()) ||
+        (process.env.RAILWAY_VOLUME_MOUNT_PATH && process.env.RAILWAY_VOLUME_MOUNT_PATH.trim())
+    );
+
   if (dbPath !== ':memory:') {
     fs.mkdirSync(path.dirname(dbPath), { recursive: true });
   }
@@ -63,6 +91,8 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
       shipping_zip TEXT,
       shipping_country TEXT,
       custom_note TEXT,
+      duration_hours REAL,
+      traffic_source TEXT,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
@@ -92,16 +122,30 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
     CREATE TABLE IF NOT EXISTS site_visits (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       visitor_hash TEXT NOT NULL,
+      source TEXT,
       visited_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS analytics_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      visitor_hash TEXT NOT NULL,
+      event_name TEXT NOT NULL,
+      bundle_id TEXT,
+      source TEXT,
+      meta TEXT,
+      created_at TEXT NOT NULL
+    );
+
     CREATE INDEX IF NOT EXISTS idx_orders_email ON orders(customer_email, id);
+    CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(payment_status, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_qr_type_status ON qr_codes(qr_type, status);
     CREATE INDEX IF NOT EXISTS idx_calls_qr ON call_logs(qr_id, id DESC);
     CREATE INDEX IF NOT EXISTS idx_visits_hash ON site_visits(visitor_hash);
+    CREATE INDEX IF NOT EXISTS idx_events_name ON analytics_events(event_name, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_events_source ON analytics_events(source);
   `);
 
-  // Safe migration if upgrading an existing local qr.db that lacks order_id or custom_note
+  // Safe migrations for existing local qr.db files
   const qrCols = db.prepare('PRAGMA table_info(qr_codes)').all().map((c) => c.name);
   if (!qrCols.includes('order_id')) {
     db.exec('ALTER TABLE qr_codes ADD COLUMN order_id TEXT REFERENCES orders(id) ON DELETE SET NULL;');
@@ -111,6 +155,17 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
   const orderCols = db.prepare('PRAGMA table_info(orders)').all().map((c) => c.name);
   if (!orderCols.includes('custom_note')) {
     db.exec('ALTER TABLE orders ADD COLUMN custom_note TEXT;');
+  }
+  if (!orderCols.includes('duration_hours')) {
+    db.exec('ALTER TABLE orders ADD COLUMN duration_hours REAL;');
+  }
+  if (!orderCols.includes('traffic_source')) {
+    db.exec('ALTER TABLE orders ADD COLUMN traffic_source TEXT;');
+  }
+
+  const visitCols = db.prepare('PRAGMA table_info(site_visits)').all().map((c) => c.name);
+  if (!visitCols.includes('source')) {
+    db.exec('ALTER TABLE site_visits ADD COLUMN source TEXT;');
   }
 
   function formatRow(row, includeNumbers = false) {
@@ -208,7 +263,7 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
     customNote = '',
     fulfillmentType = 'digital',
     paymentStatus = 'paid',
-    paymentProvider = 'test_checkout',
+    paymentProvider = 'upi_direct',
     paymentRef = null,
     customerName,
     customerEmail,
@@ -218,7 +273,8 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
     shippingState = '',
     shippingZip = '',
     shippingCountry = 'IN',
-    couponCode = null,
+    isFree = false,
+    trafficSource = '',
   }) {
     const orderId = generateOrderId();
     const accessToken = generateAccessToken();
@@ -226,11 +282,17 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
     const resolvedQrType = ['permanent', 'temporary'].includes(qrTypeOverride)
       ? qrTypeOverride
       : bundle.qrType;
-    const isFree = couponCode && String(couponCode).toUpperCase() === 'KARAN@89';
     const subtotalCents = isFree ? 0 : (bundle.pricePaise ?? bundle.priceCents ?? 0);
     const shippingCents = 0;
     const totalCents = isFree ? 0 : subtotalCents;
-    const initialPodStatus = 'digital_ready';
+    const initialPodStatus =
+      paymentStatus === 'paid'
+        ? 'digital_ready'
+        : paymentStatus === 'failed'
+          ? 'rejected'
+          : 'awaiting_verification';
+    const durationHours = bundle.durationHours ?? null;
+    const cleanSource = trafficSource ? normalizeSource(trafficSource) : 'direct';
 
     db.prepare(`
       INSERT INTO orders (
@@ -239,8 +301,8 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
         payment_status, payment_provider, payment_ref, pod_provider, pod_status,
         customer_name, customer_email, customer_phone,
         shipping_address, shipping_city, shipping_state, shipping_zip, shipping_country,
-        custom_note, created_at, updated_at
-      ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+        custom_note, duration_hours, traffic_source, created_at, updated_at
+      ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
     `).run(
       orderId,
       accessToken,
@@ -266,6 +328,8 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
       shippingZip || null,
       shippingCountry || null,
       String(customNote || '').trim() || null,
+      durationHours,
+      cleanSource,
       now,
       now
     );
@@ -275,7 +339,7 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
         ? createQrs({
             qrType: resolvedQrType,
             quantity: bundle.quantity,
-            durationHours: bundle.durationHours || null,
+            durationHours,
             orderId,
           })
         : [];
@@ -295,7 +359,7 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
     return row ? { ...row } : null;
   }
 
-  function updateOrderFulfillment(orderId, { paymentStatus, podProvider, podStatus, podExternalId, trackingNumber }) {
+  function updateOrderFulfillment(orderId, { paymentStatus, podProvider, podStatus, podExternalId, trackingNumber, paymentRef }) {
     const now = new Date().toISOString();
     const existing = getOrderById(orderId);
     if (!existing) return null;
@@ -303,6 +367,7 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
     db.prepare(`
       UPDATE orders
       SET payment_status = COALESCE(?, payment_status),
+          payment_ref = COALESCE(?, payment_ref),
           pod_provider = COALESCE(?, pod_provider),
           pod_status = COALESCE(?, pod_status),
           pod_external_id = COALESCE(?, pod_external_id),
@@ -311,6 +376,7 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
       WHERE id = ?
     `).run(
       paymentStatus ?? null,
+      paymentRef ?? null,
       podProvider ?? null,
       podStatus ?? null,
       podExternalId ?? null,
@@ -319,15 +385,45 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
       orderId
     );
 
-    // If order transitioned to paid from Stripe webhook and had 0 QRs yet, mint them now.
     if (paymentStatus === 'paid') {
       const existingQrs = listQrs({ orderId });
       if (existingQrs.length === 0) {
-        createQrs({ qrType: existing.qr_type, quantity: existing.quantity, orderId });
+        createQrs({
+          qrType: existing.qr_type,
+          quantity: existing.quantity,
+          durationHours: existing.duration_hours ?? null,
+          orderId,
+        });
       }
     }
 
     return getOrderById(orderId);
+  }
+
+  function approveOrder(orderId) {
+    const existing = getOrderById(orderId);
+    if (!existing) return { ok: false, reason: 'not_found' };
+    if (existing.payment_status === 'paid') {
+      return { ok: true, alreadyPaid: true, order: existing, qrs: listQrs({ orderId }) };
+    }
+    const order = updateOrderFulfillment(orderId, {
+      paymentStatus: 'paid',
+      podStatus: 'digital_ready',
+    });
+    return { ok: true, alreadyPaid: false, order, qrs: listQrs({ orderId }) };
+  }
+
+  function rejectOrder(orderId) {
+    const existing = getOrderById(orderId);
+    if (!existing) return { ok: false, reason: 'not_found' };
+    if (existing.payment_status === 'paid') {
+      return { ok: false, reason: 'already_paid' };
+    }
+    const order = updateOrderFulfillment(orderId, {
+      paymentStatus: 'failed',
+      podStatus: 'rejected',
+    });
+    return { ok: true, order };
   }
 
   function listOrders() {
@@ -516,10 +612,28 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
       .map((r) => ({ ...r }));
   }
 
-  function recordVisit(visitorHash) {
+  function recordVisit(visitorHash, source = 'direct') {
     const now = new Date().toISOString();
-    db.prepare('INSERT INTO site_visits (visitor_hash, visited_at) VALUES (?, ?)').run(
+    db.prepare('INSERT INTO site_visits (visitor_hash, source, visited_at) VALUES (?, ?, ?)').run(
       String(visitorHash || 'anon'),
+      normalizeSource(source),
+      now
+    );
+  }
+
+  function recordEvent({ visitorHash, eventName, bundleId = null, source = 'direct', meta = null }) {
+    const cleanEvent = String(eventName || '').trim().slice(0, 50);
+    if (!cleanEvent) return;
+    const now = new Date().toISOString();
+    const cleanMeta = meta ? String(meta).trim().slice(0, 160) : null;
+    db.prepare(
+      'INSERT INTO analytics_events (visitor_hash, event_name, bundle_id, source, meta, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+    ).run(
+      String(visitorHash || 'anon'),
+      cleanEvent,
+      bundleId ? String(bundleId).trim().slice(0, 50) : null,
+      normalizeSource(source),
+      cleanMeta,
       now
     );
   }
@@ -534,17 +648,132 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
     };
   }
 
+  function getAnalyticsDashboard() {
+    const visits = getVisitStats();
+    const eventRows = db
+      .prepare(`
+        SELECT event_name, COUNT(*) AS total, COUNT(DISTINCT visitor_hash) AS unique_users
+        FROM analytics_events
+        GROUP BY event_name
+      `)
+      .all();
+
+    const funnel = {};
+    for (const r of eventRows) {
+      funnel[r.event_name] = {
+        total: Number(r.total || 0),
+        unique: Number(r.unique_users || 0),
+      };
+    }
+
+    const byBundle = db
+      .prepare(`
+        SELECT COALESCE(bundle_id, 'unknown') AS bundle_id,
+               COUNT(*) AS total_clicks,
+               COUNT(DISTINCT visitor_hash) AS unique_users
+        FROM analytics_events
+        WHERE event_name = 'pack_click'
+        GROUP BY bundle_id
+        ORDER BY total_clicks DESC
+      `)
+      .all()
+      .map((r) => ({
+        bundleId: r.bundle_id,
+        totalClicks: Number(r.total_clicks || 0),
+        uniqueUsers: Number(r.unique_users || 0),
+      }));
+
+    // Merge traffic sources across visits, events, and orders
+    const sourceMap = new Map();
+    const ensureSrc = (src) => {
+      const key = normalizeSource(src);
+      if (!sourceMap.has(key)) {
+        sourceMap.set(key, {
+          source: key,
+          visits: 0,
+          uniqueVisitors: 0,
+          packClicks: 0,
+          proceedToPay: 0,
+          iHavePaidClicks: 0,
+          submittedOrders: 0,
+          approvedPaidOrders: 0,
+        });
+      }
+      return sourceMap.get(key);
+    };
+
+    const visitBySrc = db
+      .prepare(`
+        SELECT COALESCE(NULLIF(source, ''), 'direct') AS src,
+               COUNT(*) AS visits,
+               COUNT(DISTINCT visitor_hash) AS uniq
+        FROM site_visits
+        GROUP BY src
+      `)
+      .all();
+    for (const r of visitBySrc) {
+      const item = ensureSrc(r.src);
+      item.visits += Number(r.visits || 0);
+      item.uniqueVisitors += Number(r.uniq || 0);
+    }
+
+    const evtBySrc = db
+      .prepare(`
+        SELECT COALESCE(NULLIF(source, ''), 'direct') AS src,
+               event_name,
+               COUNT(DISTINCT visitor_hash) AS uniq
+        FROM analytics_events
+        WHERE event_name IN ('pack_click', 'proceed_to_pay', 'i_have_paid_click', 'payment_submitted')
+        GROUP BY src, event_name
+      `)
+      .all();
+    for (const r of evtBySrc) {
+      const item = ensureSrc(r.src);
+      if (r.event_name === 'pack_click') item.packClicks += Number(r.uniq || 0);
+      if (r.event_name === 'proceed_to_pay') item.proceedToPay += Number(r.uniq || 0);
+      if (r.event_name === 'i_have_paid_click') item.iHavePaidClicks += Number(r.uniq || 0);
+      if (r.event_name === 'payment_submitted') item.submittedOrders += Number(r.uniq || 0);
+    }
+
+    const ordBySrc = db
+      .prepare(`
+        SELECT COALESCE(NULLIF(traffic_source, ''), 'direct') AS src,
+               COUNT(*) AS total_orders,
+               SUM(CASE WHEN payment_status = 'paid' AND total_cents > 0 THEN 1 ELSE 0 END) AS paid_orders
+        FROM orders
+        GROUP BY src
+      `)
+      .all();
+    for (const r of ordBySrc) {
+      const item = ensureSrc(r.src);
+      item.approvedPaidOrders += Number(r.paid_orders || 0);
+    }
+
+    const bySource = Array.from(sourceMap.values()).sort((a, b) => b.visits - a.visits);
+
+    return {
+      visits,
+      funnel,
+      byBundle,
+      bySource,
+    };
+  }
+
   function close() {
     db.close();
   }
 
   return {
     rawDb: db,
+    dbPath,
+    isPersistent,
     createQrs,
     createOrderWithQrs,
     getOrderById,
     findOrderByIdAndEmail,
     updateOrderFulfillment,
+    approveOrder,
+    rejectOrder,
     listOrders,
     getQrPublic,
     getQrInternal,
@@ -556,7 +785,9 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
     recordCall,
     listRecentCalls,
     recordVisit,
+    recordEvent,
     getVisitStats,
+    getAnalyticsDashboard,
     close,
   };
 }

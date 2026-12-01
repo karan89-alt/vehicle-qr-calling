@@ -2,7 +2,7 @@ const crypto = require('node:crypto');
 const path = require('node:path');
 const express = require('express');
 const QRCode = require('qrcode');
-const { BUNDLES, getBundleById, validateCoupon } = require('./catalog');
+const { BUNDLES, getBundleById, getFreeCouponCodes, validateCoupon } = require('./catalog');
 const { createStore } = require('./db');
 const { submitToPrintOnDemand } = require('./pod');
 const { isValidPhone, normalizePhone } = require('./phone');
@@ -10,6 +10,66 @@ const { renderStickerSvg, renderStickerPng } = require('./sticker');
 const { renderScanPageHtml, renderOrderHubHtml, renderPrintSheetHtml } = require('./views');
 
 const ADMIN_COOKIE = 'vqr_store_admin';
+const ALLOWED_EVENTS = new Set([
+  'pack_click',
+  'checkout_continue',
+  'proceed_to_pay',
+  'upi_app_click',
+  'i_have_paid_click',
+  'payment_submitted',
+]);
+
+function getVisitorHash(req) {
+  const ip = String(req.ip || req.headers['x-forwarded-for'] || 'local');
+  const ua = String(req.headers['user-agent'] || '');
+  return crypto.createHash('sha256').update(`${ip}|${ua}`).digest('hex').slice(0, 16);
+}
+
+function extractTrafficSource(req) {
+  const qSrc = req.query?.utm_source || req.query?.src || req.query?.ref || req.query?.source;
+  const qCamp = req.query?.utm_campaign;
+  if (qSrc) {
+    const cleanSrc = String(qSrc).trim().toLowerCase().replace(/[^a-z0-9_.-]/g, '');
+    const cleanCamp = qCamp ? String(qCamp).trim().toLowerCase().replace(/[^a-z0-9_.-]/g, '') : '';
+    return cleanCamp ? `${cleanSrc}_${cleanCamp}`.slice(0, 60) : cleanSrc.slice(0, 60) || 'direct';
+  }
+  const ref = String(req.headers?.referer || '');
+  if (ref) {
+    try {
+      const host = new URL(ref).hostname.toLowerCase();
+      if (host.includes('instagram')) return 'instagram';
+      if (host.includes('facebook') || host.includes('fb.com')) return 'facebook';
+      if (host.includes('youtube') || host.includes('youtu.be')) return 'youtube';
+      if (host.includes('whatsapp')) return 'whatsapp';
+      if (host && host !== String(req.get('host') || '').split(':')[0].toLowerCase()) {
+        return host.replace(/^www\./, '').slice(0, 60);
+      }
+    } catch {
+      // ignore invalid referer
+    }
+  }
+  return 'direct';
+}
+
+function createRateLimiter({ windowMs, max }) {
+  const hits = new Map();
+  return function checkLimit(key) {
+    const now = Date.now();
+    const arr = (hits.get(key) || []).filter((ts) => now - ts < windowMs);
+    if (arr.length >= max) {
+      hits.set(key, arr);
+      return false;
+    }
+    arr.push(now);
+    hits.set(key, arr);
+    if (hits.size > 5000) {
+      for (const [k, v] of hits.entries()) {
+        if (!v.some((ts) => now - ts < windowMs)) hits.delete(k);
+      }
+    }
+    return true;
+  };
+}
 
 function escapeCsv(val) {
   const s = String(val ?? '');
@@ -60,10 +120,19 @@ function verifyAdminSession(token, secret) {
   }
 }
 
-function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
+function createApp({ dbPath, adminPasscode, sessionSecret, freeCoupons } = {}) {
   const store = createStore(dbPath);
-  const passcode = adminPasscode || process.env.ADMIN_PASSCODE || 'KARAN@ASWAL';
-  const secret = sessionSecret || process.env.SESSION_SECRET || crypto.createHash('sha256').update(passcode).digest('hex');
+  const passcode = adminPasscode !== undefined ? String(adminPasscode) : String(process.env.ADMIN_PASSCODE || '');
+  const secret =
+    sessionSecret ||
+    process.env.SESSION_SECRET ||
+    (passcode
+      ? crypto.createHash('sha256').update(`vqr-admin:${passcode}`).digest('hex')
+      : crypto.randomBytes(32).toString('hex'));
+
+  const allowLoginAttempt = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 15 });
+  const allowCheckout = createRateLimiter({ windowMs: 60 * 1000, max: 30 });
+  const allowAnalytics = createRateLimiter({ windowMs: 60 * 1000, max: 240 });
 
   const app = express();
   app.set('trust proxy', true);
@@ -90,10 +159,7 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
 
   app.get('/', (req, res) => {
     try {
-      const ip = String(req.ip || req.headers['x-forwarded-for'] || 'local');
-      const ua = String(req.headers['user-agent'] || '');
-      const visitorHash = crypto.createHash('sha256').update(`${ip}|${ua}`).digest('hex').slice(0, 16);
-      store.recordVisit(visitorHash);
+      store.recordVisit(getVisitorHash(req), extractTrafficSource(req));
     } catch {
       // ignore visit logging errors
     }
@@ -111,17 +177,41 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
     res.send(renderScanPageHtml(qr));
   });
 
-  // ---- Public Store Catalog & Checkout API ----
+  // ---- Public Store Catalog, Analytics & Checkout API ----
   app.get('/api/store/bundles', (_req, res) => {
     res.json({
       bundles: BUNDLES,
       currency: 'INR',
-      paymentMode: process.env.STRIPE_SECRET_KEY ? 'stripe' : 'test_checkout',
+      paymentMode: process.env.STRIPE_SECRET_KEY ? 'stripe' : 'upi_manual',
+      upiId: process.env.UPI_ID || '9456161548@ybl',
+      upiName: process.env.UPI_NAME || 'KARAN SINGH',
     });
   });
 
+  app.post('/api/analytics/event', (req, res) => {
+    if (!allowAnalytics(String(req.ip || 'local'))) {
+      return res.status(429).json({ ok: false });
+    }
+    const { eventName, bundleId = null, source = 'direct', meta = null } = req.body || {};
+    if (!ALLOWED_EVENTS.has(String(eventName || ''))) {
+      return res.status(400).json({ error: 'Invalid event' });
+    }
+    try {
+      store.recordEvent({
+        visitorHash: getVisitorHash(req),
+        eventName,
+        bundleId,
+        source,
+        meta,
+      });
+    } catch {
+      // ignore analytics logging errors
+    }
+    return res.json({ ok: true });
+  });
+
   app.post('/api/store/validate-coupon', (req, res) => {
-    const coupon = validateCoupon(req.body?.couponCode);
+    const coupon = validateCoupon(req.body?.couponCode, freeCoupons);
     if (!coupon) {
       return res.json({ valid: false });
     }
@@ -133,6 +223,10 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
   });
 
   app.post('/api/orders/checkout', async (req, res) => {
+    if (!allowCheckout(String(req.ip || 'local'))) {
+      return res.status(429).json({ error: 'Too many requests, please try again in a minute.' });
+    }
+
     const {
       bundleId,
       customQrType = '',
@@ -141,7 +235,8 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
       customerName = '',
       customerEmail = '',
       customerPhone = '',
-      paymentMethod = '',
+      paymentRefInput = '',
+      trafficSource = 'direct',
     } = req.body || {};
 
     const bundle = getBundleById(bundleId);
@@ -152,10 +247,10 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
     const cleanName = String(customerName || '').trim() || 'Instant Buyer';
     const rawEmail = String(customerEmail || '').trim();
     const hasRealEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail);
-    const cleanEmail = hasRealEmail ? rawEmail : 'instant@parkpulse.qr';
+    const cleanEmail = hasRealEmail ? rawEmail : 'instant@parkplus.qr';
 
     if (customerPhone && !isValidPhone(customerPhone)) {
-      return res.status(400).json({ error: 'Invalid phone number' });
+      return res.status(400).json({ error: 'Please enter a valid 10-digit mobile number' });
     }
 
     const resolvedQrType =
@@ -163,17 +258,40 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
         ? String(customQrType).trim()
         : bundle.qrType;
 
-    // Coupon validation
-    const coupon = validateCoupon(couponCode);
-    const isFree = coupon && coupon.type === 'free';
-
+    const coupon = validateCoupon(couponCode, freeCoupons);
+    const isFree = Boolean(coupon && coupon.type === 'free');
     const baseUrl = resolveBaseUrl(req);
     const totalPaise = isFree ? 0 : bundle.pricePaise;
-
     const stripeKey = process.env.STRIPE_SECRET_KEY;
 
-    // Real Stripe Checkout mode when STRIPE_SECRET_KEY is configured (and order is not free)
-    if (stripeKey && !isFree) {
+    // 1. Free VIP Coupon -> instant paid & unlocked
+    if (isFree) {
+      const { order } = store.createOrderWithQrs({
+        bundle,
+        qrTypeOverride: resolvedQrType,
+        customNote,
+        fulfillmentType: 'digital',
+        paymentStatus: 'paid',
+        paymentProvider: 'coupon_free',
+        paymentRef: coupon.code,
+        customerName: cleanName,
+        customerEmail: cleanEmail,
+        customerPhone: customerPhone ? normalizePhone(customerPhone) : '',
+        isFree: true,
+        trafficSource,
+      });
+
+      return res.status(201).json({
+        ok: true,
+        mode: 'instant',
+        orderId: order.id,
+        accessToken: order.access_token,
+        orderUrl: `/order/${order.id}?token=${order.access_token}`,
+      });
+    }
+
+    // 2. Real Stripe Checkout mode if STRIPE_SECRET_KEY is configured
+    if (stripeKey) {
       const created = store.createOrderWithQrs({
         bundle,
         qrTypeOverride: resolvedQrType,
@@ -184,7 +302,8 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
         customerName: cleanName,
         customerEmail: cleanEmail,
         customerPhone: customerPhone ? normalizePhone(customerPhone) : '',
-        couponCode: coupon ? coupon.code : null,
+        isFree: false,
+        trafficSource,
       });
 
       const params = new URLSearchParams({
@@ -222,33 +341,48 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
       });
     }
 
-    // Direct UPI / Test Checkout Mode / Free Coupon (instant paid order + immediate digital print)
-    const resolvedProvider = isFree
-      ? 'coupon_free'
-      : paymentMethod === 'upi_direct'
-        ? 'upi_direct'
-        : 'test_checkout';
+    // 3. Direct UPI Manual Approval Mode: require customer's mobile number & keep pending until Admin approves
+    if (!isValidPhone(customerPhone)) {
+      return res.status(400).json({ error: 'Please enter a valid 10-digit mobile number for payment verification' });
+    }
 
+    const cleanPayRef = String(paymentRefInput || '').trim().slice(0, 80);
     const { order } = store.createOrderWithQrs({
       bundle,
       qrTypeOverride: resolvedQrType,
       customNote,
       fulfillmentType: 'digital',
-      paymentStatus: 'paid',
-      paymentProvider: resolvedProvider,
-      paymentRef: isFree ? coupon.code : resolvedProvider === 'upi_direct' ? '9456161548@ybl' : null,
+      paymentStatus: 'pending',
+      paymentProvider: 'upi_direct',
+      paymentRef: cleanPayRef || (process.env.UPI_ID || '9456161548@ybl'),
       customerName: cleanName,
       customerEmail: cleanEmail,
-      customerPhone: customerPhone ? normalizePhone(customerPhone) : '',
-      couponCode: coupon ? coupon.code : null,
+      customerPhone: normalizePhone(customerPhone),
+      isFree: false,
+      trafficSource,
     });
 
     return res.status(201).json({
       ok: true,
-      mode: 'instant',
+      mode: 'pending_approval',
       orderId: order.id,
       accessToken: order.access_token,
       orderUrl: `/order/${order.id}?token=${order.access_token}`,
+    });
+  });
+
+  app.get('/api/orders/:id/status', (req, res) => {
+    const order = store.getOrderById(req.params.id);
+    if (!order || req.query.token !== order.access_token) {
+      return res.status(404).json({ error: 'Order not found' });
+    }
+    const qrs = order.payment_status === 'paid' ? store.listQrs({ orderId: order.id }) : [];
+    return res.json({
+      ok: true,
+      orderId: order.id,
+      paymentStatus: order.payment_status,
+      podStatus: order.pod_status,
+      qrCount: qrs.length,
     });
   });
 
@@ -296,9 +430,10 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
     }
 
     const refreshedOrder = store.getOrderById(order.id);
-    const qrs = store.listQrs({ orderId: refreshedOrder.id });
+    const qrs = refreshedOrder.payment_status === 'paid' ? store.listQrs({ orderId: refreshedOrder.id }) : [];
     const html = await renderOrderHubHtml({ order: refreshedOrder, qrs, baseUrl: resolveBaseUrl(req) });
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
     return res.send(html);
   });
 
@@ -311,6 +446,9 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
       const order = store.getOrderById(orderId);
       if (!order || (token !== order.access_token && !isAdminAuthenticated(req))) {
         return res.status(403).send('Unauthorized to print this order.');
+      }
+      if (order.payment_status !== 'paid' && !isAdminAuthenticated(req)) {
+        return res.status(403).send('Payment verification is still pending for this order.');
       }
       const qrs = store.listQrs({ orderId });
       const html = await renderPrintSheetHtml(qrs, resolveBaseUrl(req));
@@ -430,10 +568,22 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
 
   // ---- Store Owner Admin API (/admin) ----
   app.get('/api/admin/status', (req, res) => {
-    res.json({ authenticated: isAdminAuthenticated(req) });
+    res.json({
+      authenticated: isAdminAuthenticated(req),
+      passcodeConfigured: Boolean(passcode),
+    });
   });
 
   app.post('/api/admin/login', (req, res) => {
+    if (!passcode) {
+      return res.status(503).json({
+        error: 'Admin passcode is not configured. Set ADMIN_PASSCODE in Railway Variables.',
+      });
+    }
+    const clientIp = String(req.ip || 'local');
+    if (!allowLoginAttempt(clientIp)) {
+      return res.status(429).json({ error: 'Too many login attempts. Please wait 15 minutes.' });
+    }
     const supplied = String(req.body?.passcode || '');
     if (
       supplied.length !== passcode.length ||
@@ -460,36 +610,63 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
     const qrType = req.query.type ? String(req.query.type) : '';
     const qrs = store.listQrs({ qrType, includeNumbers: true });
     const calls = store.listRecentCalls(40);
-    const visitStats = store.getVisitStats();
+    const analytics = store.getAnalyticsDashboard();
     const revenueCents = orders
       .filter((o) => o.payment_status === 'paid')
       .reduce((sum, o) => sum + Number(o.total_cents || 0), 0);
+    const pendingOrders = orders.filter((o) => o.payment_status === 'pending').length;
+    const approvedPaidOrders = orders.filter((o) => o.payment_status === 'paid' && Number(o.total_cents || 0) > 0).length;
+    const freeCouponOrders = orders.filter((o) => o.payment_status === 'paid' && Number(o.total_cents || 0) === 0).length;
+    const rejectedOrders = orders.filter((o) => o.payment_status === 'failed').length;
 
     res.json({
       orders,
       qrs,
       calls,
+      analytics,
       baseUrl: resolveBaseUrl(req),
       stats: {
         totalOrders: orders.length,
+        pendingOrders,
+        approvedPaidOrders,
+        freeCouponOrders,
+        rejectedOrders,
         revenueInr: (revenueCents / 100).toFixed(2),
-        podPending: orders.filter((o) => o.fulfillment_type === 'pod_physical' && o.pod_status !== 'shipped').length,
         totalQrs: qrs.length,
         activeQrs: qrs.filter((q) => q.status === 'active').length,
         totalCalls: calls.length,
-        totalVisits: visitStats.totalVisits,
-        uniqueVisitors: visitStats.uniqueVisitors,
+        totalVisits: analytics.visits.totalVisits,
+        uniqueVisitors: analytics.visits.uniqueVisitors,
       },
       integrations: {
-        paymentMode: process.env.STRIPE_SECRET_KEY ? 'stripe_live' : 'test_checkout',
-        podProvider: process.env.POD_PROVIDER || 'manual_queue',
-        defaultPasscodeInUse: !process.env.ADMIN_PASSCODE,
+        paymentMode: process.env.STRIPE_SECRET_KEY ? 'stripe_live' : 'upi_manual',
+        passcodeConfigured: Boolean(passcode),
+        couponConfigured: getFreeCouponCodes(freeCoupons).length > 0,
+        storagePersistent: store.isPersistent,
+        dbPath: store.dbPath,
       },
     });
   });
 
+  app.post('/api/admin/orders/:id/approve', requireAdmin, (req, res) => {
+    const result = store.approveOrder(req.params.id);
+    if (!result.ok) return res.status(404).json({ error: 'Order not found' });
+    return res.json({ ok: true, order: result.order, qrs: result.qrs });
+  });
+
+  app.post('/api/admin/orders/:id/reject', requireAdmin, (req, res) => {
+    const result = store.rejectOrder(req.params.id);
+    if (!result.ok) {
+      return res.status(result.reason === 'not_found' ? 404 : 409).json({
+        error: result.reason === 'not_found' ? 'Order not found' : 'Cannot reject an already approved order',
+      });
+    }
+    return res.json({ ok: true, order: result.order });
+  });
+
   app.post('/api/admin/qrs/permanent', requireAdmin, (req, res) => {
-    const created = store.createQrs({ qrType: 'permanent', quantity: 1 });
+    const qty = Math.min(Math.max(Number(req.body?.quantity) || 1, 1), 50);
+    const created = store.createQrs({ qrType: 'permanent', quantity: qty });
     res.status(201).json({ qrs: created, baseUrl: resolveBaseUrl(req) });
   });
 

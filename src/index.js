@@ -1,4 +1,14 @@
 const os = require('node:os');
+
+// Load local .env file if present (never required in production where Railway sets env vars)
+try {
+  if (typeof process.loadEnvFile === 'function') {
+    process.loadEnvFile();
+  }
+} catch {
+  // Ignore missing .env file
+}
+
 const { createApp } = require('./app');
 
 function getLanIps() {

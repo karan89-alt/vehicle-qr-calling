@@ -1,18 +1,24 @@
-# Vehicle QR Sticker Store
+# ParkPlus — Vehicle QR Calling System (MVP)
 
-Customer-facing storefront for Permanent & Temporary Vehicle QR Stickers with Instant Digital Print Downloads and Print-on-Demand (Printful / Webhook / Manual Queue) fulfillment.
+Digital Vehicle QR Stickers with instant PNG/SVG/A4 Print Downloads, manual UPI approval workflow, and Instagram/funnel click analytics.
 
-## Storefront & Routes
+## Routes
 
-- `/` — Storefront with sticker bundles (**1 Sticker — $2.99**, **4-Sticker Bundle — $4.00**, **10-Sticker Fleet — $7.99**, **4-Pass Temporary Pack — $2.99**), Digital vs Physical Print-on-Demand checkout, and Order Lookup.
-- `/order/:id?token=...` — Customer Instant Digital Print Download Hub (PNG, SVG, Print PDF Sheet) + Shipping Status.
-- `/q/:id` — Mobile scan page (first-time claim & 1-tap calling; expired Temporary passes show `9084718407`).
-- `/admin` — Protected Store Admin portal for orders, POD dispatch, tracking numbers, QR vault, and call logs.
+- `/` — Public storefront with sticker packs, activation guide, UPI checkout (with mobile verification), and funnel tracking (`?src=...` or `?utm_source=...`).
+- `/order/:id?token=...` — Customer Order Status & Download Hub (shows pending verification until admin approves, then unlocks PNG, SVG, and Print PDF Sheet automatically).
+- `/q/:id` — Mobile scan page (first-time activation & 1-tap calling; expired passes show support contact).
+- `/admin` — Protected Admin portal for Pending UPI Approvals, Funnel & Traffic Source Analytics, QR Vault, and Call Logs.
 
-## Optional Production Environment Variables (Railway Variables)
+## Required Production Environment Variables (Railway Variables)
 
-- `ADMIN_PASSCODE` — Passcode for `/admin` (defaults to `admin123` if unset).
-- `STRIPE_SECRET_KEY` — Enable real Stripe Checkout card payments (runs in Test Checkout mode if unset).
-- `POD_PROVIDER` — `manual_queue` (default), `printful`, or `webhook`.
-- `PRINTFUL_API_KEY` & `PRINTFUL_STICKER_VARIANT_ID` — Auto-submit physical sticker orders to Printful.
+- `ADMIN_PASSCODE` — Strong secret passcode for `/admin` login (no hardcoded default in code).
+- `VIP_COUPON_CODE` — Secret 100% free coupon code(s), comma-separated if multiple (e.g. `CODE1,CODE2`).
+- `SESSION_SECRET` — Random secret string for signing admin session cookies.
+- `DB_PATH` — Persistent SQLite file path (e.g. `/data/qr.db` when using a Railway Volume; auto-detects `RAILWAY_VOLUME_MOUNT_PATH`).
+
+## Optional Variables
+
 - `PUBLIC_BASE_URL` — Explicit public domain embedded inside QR stickers.
+- `STRIPE_SECRET_KEY` — Enable Stripe Checkout instead of manual UPI approval.
+- `SUPPORT_PHONE` — Support phone number shown on expired QR / pending order screens (defaults to `9084718407`).
+- `UPI_ID` & `UPI_NAME` — UPI VPA and payee display name for payment deep links.

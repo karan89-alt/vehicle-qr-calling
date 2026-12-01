@@ -1,7 +1,9 @@
 const QRCode = require('qrcode');
 const { renderStickerSvg } = require('./sticker');
 
-const PERMANENT_CONTACT_NUMBER = '9084718407';
+const PERMANENT_CONTACT_NUMBER = process.env.SUPPORT_PHONE || '9084718407';
+const WHATSAPP_NUMBER = String(process.env.WHATSAPP_NUMBER || '9456161548').replace(/\D/g, '');
+const WHATSAPP_E164 = WHATSAPP_NUMBER.length === 10 ? `91${WHATSAPP_NUMBER}` : WHATSAPP_NUMBER;
 
 function escapeHtml(val) {
   return String(val ?? '')
@@ -198,47 +200,134 @@ render();
 }
 
 async function renderOrderHubHtml({ order, qrs, baseUrl }) {
+  const isPaid = order.payment_status === 'paid';
+  const isPending = order.payment_status === 'pending';
+  const isFailed = order.payment_status === 'failed';
+
   const stickerCards = [];
-  for (let i = 0; i < qrs.length; i += 1) {
-    const q = qrs[i];
-    const scanUrl = `${baseUrl}/q/${q.id}`;
-    const svg = renderStickerSvg(scanUrl, { qrType: q.qr_type });
-    stickerCards.push(`
-      <div class="sticker-card">
-        <div class="sc-top">
-          <span>Sticker #${i + 1}</span>
-          <span class="pill ${q.qr_type === 'temporary' ? 'pill-lime' : 'pill-blue'}">${escapeHtml(q.qr_type.toUpperCase())}</span>
+  if (isPaid) {
+    for (let i = 0; i < qrs.length; i += 1) {
+      const q = qrs[i];
+      const scanUrl = `${baseUrl}/q/${q.id}`;
+      const svg = renderStickerSvg(scanUrl, { qrType: q.qr_type });
+      stickerCards.push(`
+        <div class="sticker-card">
+          <div class="sc-top">
+            <span>Sticker #${i + 1}</span>
+            <span class="pill ${q.qr_type === 'temporary' ? 'pill-lime' : 'pill-blue'}">${escapeHtml(q.qr_type.toUpperCase())}</span>
+          </div>
+          <div class="qr-box" id="svgWrap-${escapeHtml(q.id)}">${svg}</div>
+          <div class="sc-actions">
+            <a class="btn btn-lime btn-sm js-dl-png" data-qrid="${escapeHtml(q.id)}" href="/api/qrs/${encodeURIComponent(q.id)}/download?format=png" download="sticker-${escapeHtml(q.id)}.png">Download PNG</a>
+            <a class="btn btn-blue btn-sm" href="/api/qrs/${encodeURIComponent(q.id)}/download?format=svg" download="sticker-${escapeHtml(q.id)}.svg">SVG</a>
+            <a class="btn btn-ghost btn-sm" href="/q/${encodeURIComponent(q.id)}" target="_blank">Claim / Scan</a>
+          </div>
         </div>
-        <div class="qr-box" id="svgWrap-${escapeHtml(q.id)}">${svg}</div>
-        <div class="sc-actions">
-          <a class="btn btn-lime btn-sm js-dl-png" data-qrid="${escapeHtml(q.id)}" href="/api/qrs/${encodeURIComponent(q.id)}/download?format=png" download="sticker-${escapeHtml(q.id)}.png">Download PNG</a>
-          <a class="btn btn-blue btn-sm" href="/api/qrs/${encodeURIComponent(q.id)}/download?format=svg" download="sticker-${escapeHtml(q.id)}.svg">SVG</a>
-          <a class="btn btn-ghost btn-sm" href="/q/${encodeURIComponent(q.id)}" target="_blank">Claim / Scan</a>
-        </div>
-      </div>
-    `);
+      `);
+    }
   }
 
   const totalInr = (order.total_cents / 100).toFixed(0);
   const printUrl = `/print?orderId=${encodeURIComponent(order.id)}&token=${encodeURIComponent(order.access_token)}`;
+  const statusUrl = `/api/orders/${encodeURIComponent(order.id)}/status?token=${encodeURIComponent(order.access_token)}`;
+  const waMessage = `Hi! I have paid ₹${totalInr} via UPI for ParkPlus Order ${order.id} (${order.bundle_name}). My Mobile: ${order.customer_phone || 'N/A'}${order.payment_ref ? ` | Ref: ${order.payment_ref}` : ''}. Please approve and unlock my QR stickers.`;
+  const waUrl = `https://wa.me/${WHATSAPP_E164}?text=${encodeURIComponent(waMessage)}`;
+  const waSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.34.14 11.92c0 2.1.55 4.15 1.59 5.96L0 24l6.27-1.64a11.9 11.9 0 0 0 5.79 1.48h.01c6.57 0 11.92-5.34 11.92-11.92 0-3.18-1.24-6.17-3.47-8.44zm-8.46 18.34h-.01a9.89 9.89 0 0 1-5.04-1.38l-.36-.22-3.72.98.99-3.63-.24-.37a9.9 9.9 0 0 1-1.52-5.28c0-5.46 4.44-9.9 9.91-9.9 2.65 0 5.14 1.03 7.01 2.91a9.84 9.84 0 0 1 2.9 7c0 5.46-4.45 9.89-9.92 9.89zm5.43-7.41c-.3-.15-1.76-.87-2.04-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.25-.46-2.39-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.08-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.71.23 1.36.2 1.88.12.57-.09 1.76-.72 2.01-1.42.25-.7.25-1.29.17-1.42-.07-.12-.27-.2-.57-.35z"/></svg>';
+
+  const topPill = isPaid
+    ? '<span class="pill pill-lime">STICKERS READY TO DOWNLOAD</span>'
+    : isFailed
+      ? '<span class="pill pill-err">PAYMENT NOT VERIFIED</span>'
+      : '<span class="pill pill-amber">PAYMENT VERIFICATION PENDING</span>';
+
+  const topSub = isPaid
+    ? 'Download PNG / SVG or print your A4 sheet. Scan any sticker once to activate emergency details.'
+    : isFailed
+      ? 'We could not verify this UPI payment. If money was deducted, message us on WhatsApp with your Order ID.'
+      : 'Your payment confirmation is received. Wait 2–5 minutes for automatic unlock, or send a WhatsApp message for instant approval.';
+
+  const statusText = isPaid ? 'DIGITAL READY' : isFailed ? 'REJECTED' : 'PENDING APPROVAL';
+
+  const bodySection = isPaid
+    ? `<div class="stickers">${stickerCards.join('')}</div>`
+    : isPending
+      ? `<div class="card pending-card">
+          <div class="v-stepper">
+            <div class="v-step done"><span class="vn">✓</span><span>Order Placed</span></div>
+            <div class="v-step active"><span class="vn">2</span><span>Verifying UPI</span></div>
+            <div class="v-step"><span class="vn">3</span><span>Unlock Stickers</span></div>
+          </div>
+          <div class="pulse-dot"></div>
+          <h2 style="margin:12px 0 6px;font-size:21px;">Waiting for Admin Approval</h2>
+          <p style="margin:0 0 18px;font-size:13.5px;color:var(--mut);max-width:520px;line-height:1.55;">
+            Order <b>${escapeHtml(order.id)}</b> (${escapeHtml(order.customer_phone || 'No phone')}) is in our verification queue.
+            Keep this page open — your QR stickers will unlock <b>automatically</b> as soon as ₹${escapeHtml(totalInr)} is confirmed.
+          </p>
+          <div class="pending-opts">
+            <div class="p-opt">
+              <div class="p-opt-tag">OPTION 1 · AUTOMATIC</div>
+              <strong>Wait 2–5 Minutes Here</strong>
+              <span>This page checks automatically every 4 seconds and unlocks your QRs as soon as approved.</span>
+              <button type="button" class="btn btn-lime" style="width:100%;margin-top:auto;" onclick="window.location.reload()">Refresh Status Now</button>
+            </div>
+            <div class="p-opt p-opt-wa">
+              <div class="p-opt-tag" style="color:#4ade80;">OPTION 2 · FASTEST APPROVAL</div>
+              <strong>Message on WhatsApp</strong>
+              <span>Want instant approval? Send your payment screenshot to <b>+91 ${escapeHtml(WHATSAPP_NUMBER)}</b> with your Order ID pre-filled.</span>
+              <a class="btn btn-wa" style="width:100%;margin-top:auto;" href="${escapeHtml(waUrl)}" target="_blank" rel="noopener">${waSvg}<span>WhatsApp +91 ${escapeHtml(WHATSAPP_NUMBER)}</span></a>
+            </div>
+          </div>
+          <div id="pollNote" style="margin-top:14px;font-size:11.5px;color:var(--mut);">● Live status active — checking every 4 seconds...</div>
+        </div>`
+      : `<div class="card pending-card" style="border-color:rgba(255,59,92,.4);">
+          <h2 style="margin:0 0 6px;font-size:20px;color:#ff859a;">Payment Not Verified</h2>
+          <p style="margin:0 0 16px;font-size:13.5px;color:var(--mut);max-width:480px;">
+            Order <b>${escapeHtml(order.id)}</b> could not be verified. If money was deducted from your UPI app, please message us on WhatsApp with your screenshot &amp; Order ID.
+          </p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+            <a class="btn btn-wa" href="${escapeHtml(waUrl)}" target="_blank" rel="noopener">${waSvg}<span>Message on WhatsApp</span></a>
+            <a class="btn btn-lime" href="/">Try Again / Back to Store</a>
+          </div>
+        </div>`;
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Order ${escapeHtml(order.id)} — Download Your Stickers</title>
+<title>Order ${escapeHtml(order.id)} — ${isPaid ? 'Download Your Stickers' : 'Verification Status'}</title>
 <style>
-:root{--void:#05070c;--card:rgba(13,18,32,.9);--blue:#2b59ff;--blue-s:#60a5fa;--lime:#c4ff00;--txt:#f8fafc;--mut:#8b9bb4}
+:root{--void:#05070c;--card:rgba(13,18,32,.9);--blue:#2b59ff;--blue-s:#60a5fa;--lime:#c4ff00;--amber:#fbbf24;--wa:#22c55e;--txt:#f8fafc;--mut:#8b9bb4}
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--void);color:var(--txt);min-height:100vh;padding:18px}
 .grid-bg{position:fixed;inset:0;z-index:-2;background-image:linear-gradient(rgba(43,89,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(43,89,255,.06) 1px,transparent 1px);background-size:40px 40px}
 .wrap{max-width:960px;margin:10px auto}
+.brand-row{display:flex;align-items:center;gap:9px;margin-bottom:14px;font-weight:800;font-size:15px}
+.brand-dot{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#2b59ff,#c4ff00);color:#05070c;display:grid;place-items:center;font-size:11px;font-weight:900}
 .topbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px}
 .card{background:var(--card);border:1px solid rgba(43,89,255,.28);border-radius:20px;padding:22px;margin-bottom:18px}
+.pending-card{text-align:center;display:flex;flex-direction:column;align-items:center;padding:28px 20px;border-color:rgba(251,191,36,.35)}
+.v-stepper{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:520px;margin-bottom:20px;background:#060911;padding:7px;border-radius:12px;border:1px solid rgba(255,255,255,.08)}
+.v-step{display:flex;align-items:center;justify-content:center;gap:6px;padding:6px;border-radius:8px;font-size:11.5px;font-weight:700;color:var(--mut)}
+.v-step .vn{width:18px;height:18px;border-radius:999px;display:grid;place-items:center;font-size:10px;font-weight:800;background:rgba(255,255,255,.08)}
+.v-step.done{color:var(--lime)}
+.v-step.done .vn{background:rgba(196,255,0,.18);color:var(--lime)}
+.v-step.active{background:rgba(251,191,36,.14);color:var(--amber)}
+.v-step.active .vn{background:var(--amber);color:var(--void)}
+.pending-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;max-width:680px;text-align:left}
+@media(max-width:640px){.pending-opts{grid-template-columns:1fr}}
+.p-opt{background:#060911;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:15px;display:flex;flex-direction:column;gap:8px}
+.p-opt-wa{border-color:rgba(34,197,94,.4);background:linear-gradient(155deg,rgba(20,83,45,.22),#060911)}
+.p-opt-tag{font-size:10px;font-weight:800;letter-spacing:.7px;color:var(--amber)}
+.p-opt strong{font-size:15px}
+.p-opt span{font-size:12.5px;color:var(--mut);line-height:1.45;margin-bottom:6px}
+.pulse-dot{width:16px;height:16px;border-radius:999px;background:var(--amber);box-shadow:0 0 0 0 rgba(251,191,36,.7);animation:pDot 1.8s infinite}
+@keyframes pDot{0%{box-shadow:0 0 0 0 rgba(251,191,36,.7)}70%{box-shadow:0 0 0 16px rgba(251,191,36,0)}100%{box-shadow:0 0 0 0 rgba(251,191,36,0)}}
 .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800}
 .pill-lime{background:rgba(196,255,0,.16);color:var(--lime);border:1px solid rgba(196,255,0,.38)}
 .pill-blue{background:rgba(43,89,255,.2);color:var(--blue-s);border:1px solid rgba(96,165,250,.35)}
+.pill-amber{background:rgba(251,191,36,.16);color:var(--amber);border:1px solid rgba(251,191,36,.4)}
+.pill-err{background:rgba(255,59,92,.18);color:#ff859a;border:1px solid rgba(255,59,92,.4)}
 .meta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0}
 .meta-box{background:#060911;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:11px 13px}
 .meta-box .k{font-size:10px;text-transform:uppercase;letter-spacing:.9px;color:var(--mut);font-weight:700}
@@ -249,9 +338,10 @@ body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;bac
 .qr-box{width:220px;margin:0 auto 12px;border-radius:14px;overflow:hidden}
 .qr-box svg{width:100%;height:auto;display:block}
 .sc-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-.btn{border:0;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:800;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn{border:0;border-radius:11px;padding:10px 14px;font-size:13px;font-weight:800;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .btn-sm{padding:6px 10px;font-size:12px;border-radius:8px}
 .btn-lime{background:var(--lime);color:var(--void)}
+.btn-wa{background:var(--wa);color:#042f14}
 .btn-blue{background:var(--blue);color:#fff}
 .btn-ghost{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.14)}
 </style>
@@ -259,14 +349,15 @@ body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;bac
 <body>
 <div class="grid-bg"></div>
 <div class="wrap">
+  <div class="brand-row"><span class="brand-dot">QR</span><span>ParkPlus · Order Hub</span></div>
   <div class="topbar">
     <div>
-      <span class="pill pill-lime">STICKERS READY TO DOWNLOAD</span>
+      ${topPill}
       <h1 style="margin:6px 0 2px;font-size:24px;">Order ${escapeHtml(order.id)}</h1>
-      <div style="font-size:12px;color:var(--mut);">Download PNG / SVG or print your A4 sheet. Scan any sticker once to activate emergency details.</div>
+      <div style="font-size:12px;color:var(--mut);">${escapeHtml(topSub)}</div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
-      <a class="btn btn-lime" href="${printUrl}" target="_blank">Print Full Sheet (PDF)</a>
+      ${isPaid ? `<a class="btn btn-lime" href="${printUrl}" target="_blank">Print Full Sheet (PDF)</a>` : ''}
       <a class="btn btn-ghost" href="/">Back to Store</a>
     </div>
   </div>
@@ -274,20 +365,38 @@ body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;bac
   <div class="card">
     <div class="meta-grid">
       <div class="meta-box"><div class="k">Pack</div><div class="v">${escapeHtml(order.bundle_name)} (${order.quantity} QR)</div></div>
-      <div class="meta-box"><div class="k">Paid</div><div class="v" style="color:var(--lime);">${Number(totalInr) === 0 ? '₹0 FREE' : `₹${totalInr}`}</div></div>
+      <div class="meta-box"><div class="k">Amount</div><div class="v" style="color:var(--lime);">${Number(totalInr) === 0 ? '₹0 FREE' : `₹${totalInr}`}</div></div>
       <div class="meta-box"><div class="k">QR Mode</div><div class="v">${escapeHtml(String(order.qr_type || '').toUpperCase())}</div></div>
-      <div class="meta-box"><div class="k">Status</div><div class="v">DIGITAL READY</div></div>
+      <div class="meta-box"><div class="k">Status</div><div class="v">${escapeHtml(statusText)}</div></div>
     </div>
     ${
+      order.customer_phone
+        ? `<div style="font-size:12px;color:#cbd5e1;margin-top:6px;">Mobile: <b>${escapeHtml(order.customer_phone)}</b>${order.payment_ref ? ` · Ref: <b>${escapeHtml(order.payment_ref)}</b>` : ''}</div>`
+        : ''
+    }
+    ${
       order.custom_note
-        ? `<div style="font-size:12px;color:#cbd5e1;margin-top:8px;">Custom Requirement: <b>${escapeHtml(order.custom_note)}</b></div>`
+        ? `<div style="font-size:12px;color:#cbd5e1;margin-top:6px;">Custom Requirement: <b>${escapeHtml(order.custom_note)}</b></div>`
         : ''
     }
   </div>
 
-  <div class="stickers">${stickerCards.join('')}</div>
+  ${bodySection}
 </div>
 <script>
+${
+  isPending
+    ? `setInterval(async () => {
+  try {
+    const r = await fetch(${JSON.stringify(statusUrl)}, { cache: 'no-store' });
+    const j = await r.json();
+    if (j && j.paymentStatus && j.paymentStatus !== 'pending') {
+      window.location.reload();
+    }
+  } catch {}
+}, 4000);`
+    : ''
+}
 document.querySelectorAll('.js-dl-png').forEach((link) => {
   link.addEventListener('click', (e) => {
     const id = link.dataset.qrid;

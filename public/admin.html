@@ -68,10 +68,21 @@
     .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; }
     .pill-lime { background: rgba(196, 255, 0, 0.16); color: var(--lime); }
     .pill-blue { background: rgba(43, 89, 255, 0.2); color: var(--electric-soft); }
+    .pill-amber { background: rgba(251, 191, 36, 0.16); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.4); }
     .pill-err { background: rgba(255, 59, 92, 0.18); color: #ff7a92; }
+    .pending-card { border-color: rgba(251, 191, 36, 0.55); background: linear-gradient(155deg, rgba(35, 25, 8, 0.72), rgba(13, 18, 32, 0.92)); }
+    .funnel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .funnel-step { background: #060911; border: 1px solid rgba(43, 89, 255, 0.22); border-radius: 12px; padding: 10px 12px; }
+    .funnel-step .fk { font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); font-weight: 700; }
+    .funnel-step .fv { font-size: 20px; font-weight: 900; margin-top: 3px; color: #fff; }
+    .funnel-step .fs { font-size: 11px; color: var(--muted); margin-top: 1px; }
     .msg-warn {
       background: rgba(196, 255, 0, 0.1); border: 1px solid rgba(196, 255, 0, 0.35);
       color: #ecfccb; padding: 10px 13px; border-radius: 10px; font-size: 12px; margin-bottom: 14px;
+    }
+    .msg-alert {
+      background: rgba(255, 59, 92, 0.14); border: 1px solid rgba(255, 59, 92, 0.42);
+      color: #fecdd3; padding: 10px 13px; border-radius: 10px; font-size: 12px; margin-bottom: 14px;
     }
     .hide { display: none !important; }
   </style>
@@ -89,7 +100,8 @@
   <main id="loginWrap" class="wrap login-box hide">
     <div class="card">
       <h2 style="margin:0 0 8px;">Store Admin Login</h2>
-      <p style="font-size:12px;color:var(--muted);margin:0 0 12px;">Enter your private admin passcode to unlock analytics, orders &amp; QR details.</p>
+      <p style="font-size:12px;color:var(--muted);margin:0 0 12px;">Enter your private admin passcode to unlock analytics, approvals &amp; QR details.</p>
+      <div id="loginEnvWarn" class="msg-alert hide"></div>
       <form id="loginForm">
         <label>Admin Passcode</label>
         <input id="passInput" type="password" required placeholder="Enter passcode" />
@@ -103,11 +115,41 @@
     <div id="configNotice" class="msg-warn hide"></div>
     <div class="stats" id="statsGrid"></div>
 
-    <!-- Orders & POD Fulfillment -->
+    <!-- Pending UPI Payment Approvals -->
+    <section id="pendingCard" class="card pending-card hide">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+        <h2 style="margin:0;font-size:18px;color:#fbbf24;">Pending Payment Approvals (<span id="pendingCount">0</span>)</h2>
+        <span style="font-size:12px;color:var(--muted);">Verify UPI received on PhonePe/GPay, then click Approve to unlock stickers.</span>
+      </div>
+      <div class="table-wrap" id="pendingTable"></div>
+    </section>
+
+    <!-- Instagram & Click Funnel Analytics -->
     <section class="card">
       <div class="row" style="justify-content:space-between;margin-bottom:10px;">
-        <h2 style="margin:0;font-size:18px;">Customer Orders &amp; Print-on-Demand</h2>
+        <div>
+          <h2 style="margin:0;font-size:18px;">Instagram &amp; Conversion Funnel</h2>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;">Track Reel/Story traffic with <code>?src=reel1</code> or <code>?utm_source=instagram</code></div>
+        </div>
         <button id="refreshBtn" class="btn btn-ghost btn-sm">Refresh</button>
+      </div>
+      <div class="funnel-grid" id="funnelGrid"></div>
+      <div class="grid-2" style="margin-bottom:0;">
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:6px;">Traffic by Source</div>
+          <div class="table-wrap" id="sourceTable"></div>
+        </div>
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:6px;">Pack Interest (Button Clicks)</div>
+          <div class="table-wrap" id="bundleClickTable"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- All Customer Orders -->
+    <section class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+        <h2 style="margin:0;font-size:18px;">All Customer Orders</h2>
       </div>
       <div class="table-wrap" id="ordersTable"></div>
     </section>
@@ -115,10 +157,14 @@
     <!-- Direct Manual QR Generation -->
     <div class="grid-2">
       <section class="card">
-        <h3 style="margin:0 0 8px;">Quick Generate 1 Permanent QR</h3>
+        <h3 style="margin:0 0 8px;">Quick Generate Permanent QRs</h3>
         <form id="permForm">
-          <div style="font-size:12px;color:var(--muted);margin-bottom:14px;">Creates 1 unlinked Lifetime QR directly for manual testing or promo.</div>
-          <button type="submit" class="btn btn-electric btn-full">Generate Permanent QR</button>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Creates unlinked Lifetime QRs directly for societies, testing, or offline promo.</div>
+          <div style="margin-bottom:12px;max-width:140px;">
+            <label>Quantity (1–50)</label>
+            <input id="permQty" type="number" min="1" max="50" value="1" />
+          </div>
+          <button type="submit" class="btn btn-electric btn-full">Generate Permanent QR(s)</button>
         </form>
       </section>
       <section class="card">
@@ -163,36 +209,116 @@
       return j;
     }
 
+    function waLink(phone, text) {
+      const digits = String(phone || '').replace(/\D/g, '');
+      if (!digits) return '';
+      return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+    }
+
+    function statusPill(status) {
+      if (status === 'paid') return '<span class="pill pill-lime">PAID</span>';
+      if (status === 'failed') return '<span class="pill pill-err">REJECTED</span>';
+      return '<span class="pill pill-amber">PENDING</span>';
+    }
+
     async function loadDash() {
       const d = await api('/api/admin/dashboard');
       const notices = [];
-      if (d.integrations.defaultPasscodeInUse) notices.push('Set <b>ADMIN_PASSCODE</b> env variable before going live (currently default).');
-      if (d.integrations.paymentMode === 'test_checkout') notices.push('Checkout is in <b>Test Mode</b> (set <b>STRIPE_SECRET_KEY</b> for live card payments).');
+      if (!d.integrations.storagePersistent) {
+        notices.push('⚠️ <b>Ephemeral Disk:</b> Attach a Railway Volume (mount <code>/data</code>) or set <code>DB_PATH</code> so orders do not wipe on redeploy.');
+      } else {
+        notices.push(`✓ <b>Persistent Storage:</b> <code>${esc(d.integrations.dbPath)}</code>`);
+      }
+      if (!d.integrations.couponConfigured) {
+        notices.push('⚠️ Set <b>VIP_COUPON_CODE</b> in Railway Variables to enable your secret free coupon.');
+      }
       const noteEl = document.getElementById('configNotice');
       noteEl.classList.toggle('hide', notices.length === 0);
       noteEl.innerHTML = notices.join(' &nbsp;•&nbsp; ');
 
+      const pendingCount = d.stats.pendingOrders || 0;
+      document.title = (pendingCount > 0 ? `(${pendingCount}) ` : '') + 'ParkPulse Store Admin';
+
       document.getElementById('statsGrid').innerHTML = `
-        <div class="stat"><div class="k">Orders</div><div class="v">${d.stats.totalOrders}</div></div>
-        <div class="stat"><div class="k">Revenue</div><div class="v" style="color:var(--lime);">₹${esc(d.stats.revenueInr || '0.00')}</div></div>
-        <div class="stat"><div class="k">Active QRs</div><div class="v" style="color:var(--lime);">${d.stats.activeQrs}</div></div>
-        <div class="stat"><div class="k">Total QRs</div><div class="v">${d.stats.totalQrs}</div></div>
+        <div class="stat"><div class="k">Pending Approval</div><div class="v" style="color:${pendingCount ? '#fbbf24' : 'var(--muted)'};">${pendingCount}</div></div>
+        <div class="stat"><div class="k">Approved Revenue</div><div class="v" style="color:var(--lime);">₹${esc(d.stats.revenueInr || '0.00')}</div></div>
+        <div class="stat"><div class="k">Paid / Free Orders</div><div class="v">${d.stats.approvedPaidOrders || 0} <span style="font-size:12px;color:var(--muted);font-weight:600;">(+${d.stats.freeCouponOrders || 0} coupon)</span></div></div>
+        <div class="stat"><div class="k">Active QRs</div><div class="v" style="color:var(--lime);">${d.stats.activeQrs} <span style="font-size:12px;color:var(--muted);font-weight:600;">/ ${d.stats.totalQrs}</span></div></div>
         <div class="stat"><div class="k">Calls</div><div class="v">${d.stats.totalCalls}</div></div>
         <div class="stat"><div class="k">Website Visitors</div><div class="v" style="color:var(--electric-soft);">${d.stats.totalVisits || 0} <span style="font-size:12px;color:var(--muted);font-weight:600;">(${d.stats.uniqueVisitors || 0} unique)</span></div></div>
       `;
 
+      // Pending Approvals Queue
+      const pendingOrders = (d.orders || []).filter((o) => o.payment_status === 'pending');
+      document.getElementById('pendingCount').textContent = String(pendingOrders.length);
+      document.getElementById('pendingCard').classList.toggle('hide', pendingOrders.length === 0);
+      if (pendingOrders.length) {
+        document.getElementById('pendingTable').innerHTML = `<table><thead><tr><th>Order</th><th>Customer Mobile</th><th>Pack &amp; Amount</th><th>Ref / Source</th><th>Approve / Reject</th></tr></thead><tbody>
+          ${pendingOrders.map((o) => {
+            const wa = waLink(o.customer_phone, `Hi! Your ParkPlus order ${o.id} (₹${(o.total_cents / 100).toFixed(0)}) is verified and unlocked!`);
+            return `<tr>
+              <td><code><b>${esc(o.id)}</b></code><br/><small style="color:var(--muted);">${esc(new Date(o.created_at).toLocaleString())}</small></td>
+              <td>
+                ${o.customer_phone ? `<a href="tel:${esc(o.customer_phone)}" style="color:var(--lime);font-weight:800;text-decoration:none;">${esc(o.customer_phone)}</a>` : '—'}
+                ${wa ? `<br/><a href="${esc(wa)}" target="_blank" style="color:#60a5fa;font-size:11px;">WhatsApp</a>` : ''}
+              </td>
+              <td><b style="color:var(--lime);font-size:15px;">₹${(o.total_cents / 100).toFixed(0)}</b><br/><small>${esc(o.bundle_name)} (${o.quantity} QR)</small></td>
+              <td><small>Ref: <b>${esc(o.payment_ref || '—')}</b><br/>Src: <span class="pill pill-blue">${esc(o.traffic_source || 'direct')}</span></small></td>
+              <td><div class="row">
+                <button class="btn btn-lime btn-sm" onclick="window._approveOrder('${esc(o.id)}')">Approve &amp; Unlock</button>
+                <button class="btn btn-danger btn-sm" onclick="window._rejectOrder('${esc(o.id)}')">Reject</button>
+              </div></td>
+            </tr>`;
+          }).join('')}</tbody></table>`;
+      }
+
+      // Funnel Analytics
+      const a = d.analytics || { visits: {}, funnel: {}, byBundle: [], bySource: [] };
+      const f = a.funnel || {};
+      const fSteps = [
+        { k: '1. Visitors', v: a.visits.uniqueVisitors || 0, s: `${a.visits.totalVisits || 0} views` },
+        { k: '2. Pack Clicked', v: f.pack_click?.unique || 0, s: `${f.pack_click?.total || 0} clicks` },
+        { k: '3. Form Step', v: f.checkout_continue?.unique || 0, s: `${f.checkout_continue?.total || 0} clicks` },
+        { k: '4. Opened UPI', v: f.proceed_to_pay?.unique || 0, s: `${f.proceed_to_pay?.total || 0} opens` },
+        { k: '5. Tapped UPI App', v: f.upi_app_click?.unique || 0, s: `${f.upi_app_click?.total || 0} taps` },
+        { k: '6. Clicked I Paid', v: f.i_have_paid_click?.unique || 0, s: `${f.i_have_paid_click?.total || 0} clicks` },
+        { k: '7. Gave Number', v: f.payment_submitted?.unique || 0, s: `${f.payment_submitted?.total || 0} submits` },
+        { k: '8. Approved Paid', v: d.stats.approvedPaidOrders || 0, s: `₹${d.stats.revenueInr || '0'}` },
+      ];
+      document.getElementById('funnelGrid').innerHTML = fSteps
+        .map((st) => `<div class="funnel-step"><div class="fk">${esc(st.k)}</div><div class="fv">${st.v}</div><div class="fs">${esc(st.s)}</div></div>`)
+        .join('');
+
+      document.getElementById('sourceTable').innerHTML = !(a.bySource || []).length
+        ? '<div style="color:var(--muted);font-size:12px;">No traffic recorded yet.</div>'
+        : `<table><thead><tr><th>Source</th><th>Visitors</th><th>Pack</th><th>UPI</th><th>Paid Click</th><th>Submitted</th><th>Approved</th></tr></thead><tbody>
+          ${a.bySource.map((s) => `<tr>
+            <td><span class="pill pill-blue">${esc(s.source)}</span></td>
+            <td><b>${s.uniqueVisitors}</b> <small style="color:var(--muted);">(${s.visits})</small></td>
+            <td>${s.packClicks}</td>
+            <td>${s.proceedToPay}</td>
+            <td>${s.iHavePaidClicks}</td>
+            <td>${s.submittedOrders}</td>
+            <td><b style="color:var(--lime);">${s.approvedPaidOrders}</b></td>
+          </tr>`).join('')}</tbody></table>`;
+
+      document.getElementById('bundleClickTable').innerHTML = !(a.byBundle || []).length
+        ? '<div style="color:var(--muted);font-size:12px;">No pack clicks recorded yet.</div>'
+        : `<table><thead><tr><th>Pack ID</th><th>Unique Visitors</th><th>Total Clicks</th></tr></thead><tbody>
+          ${a.byBundle.map((b) => `<tr><td><code>${esc(b.bundleId)}</code></td><td><b>${b.uniqueUsers}</b></td><td>${b.totalClicks}</td></tr>`).join('')}</tbody></table>`;
+
       document.getElementById('ordersTable').innerHTML = !d.orders.length
         ? '<div style="color:var(--muted);font-size:13px;">No customer orders yet.</div>'
-        : `<table><thead><tr><th>Order</th><th>Customer Details</th><th>Pack</th><th>Total</th><th>QR Mode</th><th>Note</th><th>Actions</th></tr></thead><tbody>
+        : `<table><thead><tr><th>Order</th><th>Customer Details</th><th>Pack</th><th>Amount &amp; Status</th><th>Source / Ref</th><th>Actions</th></tr></thead><tbody>
           ${d.orders.map((o) => `<tr>
             <td><code><b>${esc(o.id)}</b></code><br/><small style="color:var(--muted);">${esc(new Date(o.created_at).toLocaleString())}</small></td>
-            <td><b>${esc(o.customer_name)}</b>${o.customer_phone ? `<br/><small style="color:var(--lime);">Mobile: ${esc(o.customer_phone)}</small>` : ''}<br/><small style="color:var(--muted);">${esc(o.customer_email)}</small></td>
-            <td>${esc(o.bundle_name)} (${o.quantity})</td>
-            <td><b style="color:var(--lime);">₹${(o.total_cents / 100).toFixed(0)}</b><br/><small>${esc(o.payment_provider || o.payment_status)}</small></td>
-            <td><span class="pill pill-blue">${esc(String(o.qr_type || '').toUpperCase())}</span></td>
-            <td><small>${esc(o.custom_note || '—')}</small></td>
+            <td><b>${esc(o.customer_name)}</b>${o.customer_phone ? `<br/><small style="color:var(--lime);">Mobile: ${esc(o.customer_phone)}</small>` : ''}${o.custom_note ? `<br/><small>Note: ${esc(o.custom_note)}</small>` : ''}</td>
+            <td>${esc(o.bundle_name)} (${o.quantity})<br/><span class="pill pill-blue">${esc(String(o.qr_type || '').toUpperCase())}</span></td>
+            <td><b style="color:var(--lime);">₹${(o.total_cents / 100).toFixed(0)}</b> ${statusPill(o.payment_status)}<br/><small style="color:var(--muted);">${esc(o.payment_provider || '')}</small></td>
+            <td><span class="pill pill-blue">${esc(o.traffic_source || 'direct')}</span>${o.payment_ref ? `<br/><small>Ref: ${esc(o.payment_ref)}</small>` : ''}</td>
             <td><div class="row">
-              <a class="btn btn-ghost btn-sm" href="/order/${encodeURIComponent(o.id)}?token=${encodeURIComponent(o.access_token)}" target="_blank">Open Downloads</a>
+              ${o.payment_status === 'pending' ? `<button class="btn btn-lime btn-sm" onclick="window._approveOrder('${esc(o.id)}')">Approve</button><button class="btn btn-danger btn-sm" onclick="window._rejectOrder('${esc(o.id)}')">Reject</button>` : ''}
+              <a class="btn btn-ghost btn-sm" href="/order/${encodeURIComponent(o.id)}?token=${encodeURIComponent(o.access_token)}" target="_blank">Order Page</a>
             </div></td>
           </tr>`).join('')}</tbody></table>`;
 
@@ -224,10 +350,13 @@
           ${d.calls.map((c) => `<tr><td><small>${esc(new Date(c.called_at).toLocaleString())}</small></td><td><code>${esc(c.qr_id)}</code></td><td>${esc(c.qr_type)}</td><td>${esc(c.vehicle_number || '-')}</td><td><b style="color:var(--lime);">${esc(c.target_type)}</b></td></tr>`).join('')}</tbody></table>`;
     }
 
-    window._markShip = async (id) => {
-      const tracking = window.prompt('Enter tracking number (optional):', 'TRACK-001');
-      if (tracking === null) return;
-      await api(`/api/admin/orders/${encodeURIComponent(id)}/ship`, { method: 'POST', body: JSON.stringify({ trackingNumber: tracking }) });
+    window._approveOrder = async (id) => {
+      await api(`/api/admin/orders/${encodeURIComponent(id)}/approve`, { method: 'POST', body: '{}' });
+      loadDash();
+    };
+    window._rejectOrder = async (id) => {
+      if (!window.confirm(`Reject order ${id}?`)) return;
+      await api(`/api/admin/orders/${encodeURIComponent(id)}/reject`, { method: 'POST', body: '{}' });
       loadDash();
     };
     window._resetQr = async (id) => { await api(`/api/admin/qrs/${encodeURIComponent(id)}/reset`, { method: 'POST' }); loadDash(); };
@@ -235,7 +364,8 @@
 
     document.getElementById('permForm').onsubmit = async (e) => {
       e.preventDefault();
-      await api('/api/admin/qrs/permanent', { method: 'POST', body: '{}' });
+      const qty = Math.min(Math.max(Number(document.getElementById('permQty').value) || 1, 1), 50);
+      await api('/api/admin/qrs/permanent', { method: 'POST', body: JSON.stringify({ quantity: qty }) });
       loadDash();
     };
     document.getElementById('tempForm').onsubmit = async (e) => {
@@ -255,6 +385,14 @@
       await api('/api/admin/logout', { method: 'POST' });
       location.reload();
     };
+    let autoPollId = null;
+    function startAdminAutoRefresh() {
+      if (autoPollId) return;
+      autoPollId = setInterval(() => {
+        loadDash().catch(() => {});
+      }, 20000);
+    }
+
     document.getElementById('loginForm').onsubmit = async (e) => {
       e.preventDefault();
       try {
@@ -263,6 +401,7 @@
         document.getElementById('dashWrap').classList.remove('hide');
         document.getElementById('logoutBtn').classList.remove('hide');
         loadDash();
+        startAdminAutoRefresh();
       } catch (err) {
         document.getElementById('loginErr').textContent = err.message;
       }
@@ -270,10 +409,16 @@
 
     (async () => {
       const s = await api('/api/admin/status');
+      if (!s.passcodeConfigured) {
+        const w = document.getElementById('loginEnvWarn');
+        w.textContent = 'ADMIN_PASSCODE is not set in environment variables. Set it in Railway Variables before logging in.';
+        w.classList.remove('hide');
+      }
       if (s.authenticated) {
         document.getElementById('dashWrap').classList.remove('hide');
         document.getElementById('logoutBtn').classList.remove('hide');
         loadDash();
+        startAdminAutoRefresh();
       } else {
         document.getElementById('loginWrap').classList.remove('hide');
       }

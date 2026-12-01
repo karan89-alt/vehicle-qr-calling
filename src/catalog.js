@@ -190,24 +190,37 @@ const BUNDLES = [
   },
 ];
 
-const COUPONS = {
-  'KARAN@89': { type: 'free', label: 'VIP Pass — 100% OFF' },
-};
+function getFreeCouponCodes(overrideCoupons) {
+  const raw =
+    overrideCoupons !== undefined
+      ? overrideCoupons
+      : process.env.VIP_COUPON_CODES || process.env.VIP_COUPON_CODE || '';
+  if (Array.isArray(raw)) {
+    return raw.map((c) => String(c || '').trim().toUpperCase()).filter(Boolean);
+  }
+  return String(raw)
+    .split(',')
+    .map((c) => c.trim().toUpperCase())
+    .filter(Boolean);
+}
 
 function getBundleById(id) {
   if (id === 'temp_4') return BUNDLES.find((b) => b.id === 'business_custom') || null;
   return BUNDLES.find((b) => b.id === id) || null;
 }
 
-function validateCoupon(code) {
+function validateCoupon(code, overrideCoupons) {
   if (!code) return null;
   const upper = String(code).trim().toUpperCase();
-  return COUPONS[upper] ? { code: upper, ...COUPONS[upper] } : null;
+  if (!upper) return null;
+  const allowed = getFreeCouponCodes(overrideCoupons);
+  if (!allowed.includes(upper)) return null;
+  return { code: upper, type: 'free', label: 'VIP Pass — 100% OFF' };
 }
 
 module.exports = {
   BUNDLES,
-  COUPONS,
   getBundleById,
+  getFreeCouponCodes,
   validateCoupon,
 };
