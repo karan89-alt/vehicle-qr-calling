@@ -301,7 +301,7 @@ document.querySelectorAll('.js-dl-png').forEach((link) => {
     img.onload = () => {
       const canvas = document.createElement('canvas');
       canvas.width = 1200;
-      canvas.height = 1560;
+      canvas.height = 1600;
       const ctx = canvas.getContext('2d');
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);

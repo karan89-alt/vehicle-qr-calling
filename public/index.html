@@ -321,13 +321,22 @@
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 10px;
       margin-bottom: 16px;
       padding-bottom: 12px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
-    .tier-head h3 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
-    .tier-head span { font-size: 13px; color: var(--muted); font-weight: 600; }
+    .tier-title-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .tier-qty-badge {
+      display: inline-flex; align-items: center;
+      background: rgba(196, 255, 0, 0.14);
+      border: 1px solid rgba(196, 255, 0, 0.45);
+      color: var(--lime);
+      font-size: 11px; font-weight: 800; letter-spacing: 0.6px;
+      padding: 4px 11px; border-radius: 999px;
+    }
+    .tier-head h3 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+    .tier-head span.tier-sub { font-size: 13px; color: var(--muted); font-weight: 600; }
 
     .compare-row {
       display: grid;
@@ -1133,20 +1142,26 @@
 
     function renderBundleCard(b) {
       const isMonthly = b.billingCycle === 'monthly';
+      const isCustom = Boolean(b.customizable);
       const priceStr = fmtInr(b.priceInr);
-      const btnText = b.customizable
+      const qtyWord = `${b.quantity} Sticker${b.quantity > 1 ? 's' : ''}`;
+      const perQr = !isCustom && b.quantity > 1 ? `₹${Math.round(b.priceInr / b.quantity)}/QR` : '';
+      const cardTitle = isCustom
+        ? 'Business Custom (4 QRs)'
+        : `${qtyWord} · ${b.billingLabel}`;
+      const btnText = isCustom
         ? `Customize Pack — ₹${priceStr}`
         : isMonthly
-          ? `Get Monthly — ₹${priceStr}`
-          : `Get Lifetime — ₹${priceStr}`;
+          ? `Get ${qtyWord} Monthly — ₹${priceStr}`
+          : `Get ${qtyWord} Lifetime — ₹${priceStr}`;
 
       return `
         <article class="bundle-card ${b.highlight ? 'popular' : ''}">
           <div class="b-top">
-            <span class="pill ${b.highlight ? 'pill-lime' : 'pill-blue'}">${esc(b.billingLabel || b.badge)}</span>
-            <span style="font-size:10.5px;font-weight:700;color:var(--muted);">${b.quantity} QR</span>
+            <span class="pill ${b.highlight ? 'pill-lime' : 'pill-blue'}">${esc(b.billingLabel ? b.billingLabel.toUpperCase() : b.badge)}</span>
+            <span style="font-size:10.5px;font-weight:700;color:${perQr ? 'var(--lime)' : 'var(--muted)'};">${perQr || `${b.quantity} QR`}</span>
           </div>
-          <h4 class="b-name">${esc(b.billingLabel ? `${b.billingLabel} Plan` : b.name)}</h4>
+          <h4 class="b-name">${esc(cardTitle)}</h4>
           <div class="b-sub">${esc(b.subtitle)}</div>
           <div class="b-price">₹${priceStr} <span>${esc(b.priceSuffix || '')}</span></div>
           <ul class="b-feats">
@@ -1171,11 +1186,15 @@
           if (!pair.length) return '';
           const headTitle = pair[0].tierTitle || pair[0].name;
           const headSub = pair[0].tierSubtitle || '';
+          const qty = pair[0].quantity;
           return `
             <div class="tier-block">
               <div class="tier-head">
-                <h3>${esc(headTitle)}</h3>
-                <span>${esc(headSub)}</span>
+                <div class="tier-title-group">
+                  <span class="tier-qty-badge">${qty} QR STICKER${qty > 1 ? 'S' : ''}</span>
+                  <h3>${esc(headTitle)}</h3>
+                </div>
+                <span class="tier-sub">${esc(headSub)}</span>
               </div>
               <div class="compare-row">
                 ${pair.map(renderBundleCard).join('')}
@@ -1189,8 +1208,11 @@
         ? `
           <div class="tier-block custom-card-wrap">
             <div class="tier-head">
-              <h3>${esc(customBundle.tierTitle)}</h3>
-              <span>${esc(customBundle.tierSubtitle)}</span>
+              <div class="tier-title-group">
+                <span class="tier-qty-badge">${customBundle.quantity} CUSTOM QRs</span>
+                <h3>${esc(customBundle.tierTitle)}</h3>
+              </div>
+              <span class="tier-sub">${esc(customBundle.tierSubtitle)}</span>
             </div>
             <div>
               ${renderBundleCard(customBundle)}
