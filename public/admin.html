@@ -89,7 +89,7 @@
   <main id="loginWrap" class="wrap login-box hide">
     <div class="card">
       <h2 style="margin:0 0 8px;">Store Admin Login</h2>
-      <p style="font-size:12px;color:var(--muted);margin:0 0 12px;">Enter your admin passcode (default local test passcode: <code>admin123</code> unless <code>ADMIN_PASSCODE</code> is set).</p>
+      <p style="font-size:12px;color:var(--muted);margin:0 0 12px;">Enter your private admin passcode to unlock analytics, orders &amp; QR details.</p>
       <form id="loginForm">
         <label>Admin Passcode</label>
         <input id="passInput" type="password" required placeholder="Enter passcode" />
@@ -175,17 +175,18 @@
       document.getElementById('statsGrid').innerHTML = `
         <div class="stat"><div class="k">Orders</div><div class="v">${d.stats.totalOrders}</div></div>
         <div class="stat"><div class="k">Revenue</div><div class="v" style="color:var(--lime);">₹${esc(d.stats.revenueInr || '0.00')}</div></div>
-        <div class="stat"><div class="k">Total QRs</div><div class="v">${d.stats.totalQrs}</div></div>
         <div class="stat"><div class="k">Active QRs</div><div class="v" style="color:var(--lime);">${d.stats.activeQrs}</div></div>
+        <div class="stat"><div class="k">Total QRs</div><div class="v">${d.stats.totalQrs}</div></div>
         <div class="stat"><div class="k">Calls</div><div class="v">${d.stats.totalCalls}</div></div>
+        <div class="stat"><div class="k">Website Visitors</div><div class="v" style="color:var(--electric-soft);">${d.stats.totalVisits || 0} <span style="font-size:12px;color:var(--muted);font-weight:600;">(${d.stats.uniqueVisitors || 0} unique)</span></div></div>
       `;
 
       document.getElementById('ordersTable').innerHTML = !d.orders.length
         ? '<div style="color:var(--muted);font-size:13px;">No customer orders yet.</div>'
-        : `<table><thead><tr><th>Order</th><th>Customer</th><th>Pack</th><th>Total</th><th>QR Mode</th><th>Note</th><th>Actions</th></tr></thead><tbody>
+        : `<table><thead><tr><th>Order</th><th>Customer Details</th><th>Pack</th><th>Total</th><th>QR Mode</th><th>Note</th><th>Actions</th></tr></thead><tbody>
           ${d.orders.map((o) => `<tr>
             <td><code><b>${esc(o.id)}</b></code><br/><small style="color:var(--muted);">${esc(new Date(o.created_at).toLocaleString())}</small></td>
-            <td><b>${esc(o.customer_name)}</b><br/><small>${esc(o.customer_email)}</small></td>
+            <td><b>${esc(o.customer_name)}</b>${o.customer_phone ? `<br/><small style="color:var(--lime);">Mobile: ${esc(o.customer_phone)}</small>` : ''}<br/><small style="color:var(--muted);">${esc(o.customer_email)}</small></td>
             <td>${esc(o.bundle_name)} (${o.quantity})</td>
             <td><b style="color:var(--lime);">₹${(o.total_cents / 100).toFixed(0)}</b><br/><small>${esc(o.payment_provider || o.payment_status)}</small></td>
             <td><span class="pill pill-blue">${esc(String(o.qr_type || '').toUpperCase())}</span></td>
@@ -197,13 +198,18 @@
 
       document.getElementById('qrsTable').innerHTML = !d.qrs.length
         ? '<div style="color:var(--muted);font-size:13px;">No QR stickers yet.</div>'
-        : `<table><thead><tr><th>QR ID</th><th>Order</th><th>Type</th><th>Status</th><th>Vehicle / Mobile</th><th>Calls</th><th>Actions</th></tr></thead><tbody>
+        : `<table><thead><tr><th>QR ID</th><th>Order</th><th>Type</th><th>Status</th><th>Vehicle &amp; Customer Numbers</th><th>Calls</th><th>Actions</th></tr></thead><tbody>
           ${d.qrs.map((q) => `<tr>
             <td><code><b>${esc(q.id)}</b></code> · <a style="color:var(--electric-soft);" href="/q/${esc(q.id)}" target="_blank">Scan</a></td>
             <td>${q.order_id ? `<code>${esc(q.order_id)}</code>` : '<small style="color:var(--muted);">Admin</small>'}</td>
             <td><span class="pill ${q.qr_type === 'temporary' ? 'pill-lime' : 'pill-blue'}">${esc(q.qr_type)}</span></td>
             <td>${esc(q.status)}</td>
-            <td>${esc(q.vehicle_number || '-')} ${q.mobile_masked ? `• ${esc(q.mobile_masked)}` : ''}</td>
+            <td>
+              ${q.vehicle_number ? `<b>${esc(q.vehicle_number)}</b>` : '<span style="color:var(--muted);">Unclaimed</span>'}
+              ${q.mobile_number ? `<br/><small style="color:var(--lime);">Mobile: ${esc(q.mobile_number)}</small>` : ''}
+              ${q.alt_number ? `<br/><small>Alt: ${esc(q.alt_number)}</small>` : ''}
+              ${q.emergency_number ? `<br/><small style="color:#ff859a;">Emergency: ${esc(q.emergency_number)}</small>` : ''}
+            </td>
             <td>${q.call_count || 0}</td>
             <td><div class="row">
               <a class="btn btn-ghost btn-sm" href="/api/qrs/${encodeURIComponent(q.id)}/download?format=png" download="qr-${esc(q.id)}.png">PNG</a>

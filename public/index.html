@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ParkPulse — Scan. Call. Inform.</title>
+  <title>Park+ — Scan. Call. Inform.</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet" />
@@ -70,58 +70,56 @@
       100% { transform: translate(36px, 26px) scale(1.07); }
     }
 
-    /* Topbar */
+    /* Topbar: Only Park+ on left, Pricing pill on right */
     .topbar {
       position: sticky; top: 0; z-index: 30;
       backdrop-filter: blur(18px);
-      background: rgba(5, 7, 12, 0.82);
+      background: rgba(5, 7, 12, 0.84);
       border-bottom: 1px solid rgba(43, 89, 255, 0.16);
-      padding: 14px 28px;
+      padding: 13px 28px;
       display: flex; justify-content: space-between; align-items: center; gap: 14px;
     }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; letter-spacing: -0.3px; flex-shrink: 0; }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 800; font-size: 17px; letter-spacing: -0.3px; flex-shrink: 0;
+      text-decoration: none; color: var(--text);
+    }
     .brand-mark {
       width: 34px; height: 34px; border-radius: 10px;
       background: linear-gradient(135deg, var(--electric), var(--lime));
       display: grid; place-items: center; color: var(--void); font-weight: 900; font-size: 13px;
       box-shadow: 0 0 22px rgba(43, 89, 255, 0.4);
     }
-    .nav-links { display: flex; align-items: center; gap: 20px; }
-    .nav-links a {
-      color: var(--muted); text-decoration: none; font-size: 13.5px; font-weight: 600; transition: color .2s; white-space: nowrap;
+    .pricing-nav-btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: rgba(196, 255, 0, 0.1);
+      border: 1px solid rgba(196, 255, 0, 0.4);
+      color: var(--lime);
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      text-decoration: none;
+      transition: background 0.2s, transform 0.2s;
     }
-    .nav-links a:hover { color: var(--lime); }
-    .live-badge {
-      display: inline-flex; align-items: center; gap: 6px;
-      background: rgba(196, 255, 0, 0.08); border: 1px solid rgba(196, 255, 0, 0.3);
-      color: var(--lime); padding: 5px 11px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap;
-    }
-    .pulse-dot {
-      width: 7px; height: 7px; border-radius: 999px; background: var(--lime);
-      animation: ping 1.8s infinite;
-    }
-    @keyframes ping {
-      0% { box-shadow: 0 0 0 0 rgba(196, 255, 0, 0.7); }
-      70% { box-shadow: 0 0 0 9px rgba(196, 255, 0, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(196, 255, 0, 0); }
-    }
+    .pricing-nav-btn:hover { background: var(--lime); color: var(--void); transform: translateY(-1px); }
 
     /* Main Container */
-    .wrap { max-width: 1200px; margin: 0 auto; padding: 38px 24px 80px; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 34px 24px 72px; }
 
     /* Hero Section */
     .hero {
-      display: grid; grid-template-columns: 1fr 1.04fr; gap: 44px; align-items: center; margin-bottom: 42px;
+      display: grid; grid-template-columns: 1fr 1.02fr; gap: 40px; align-items: center; margin-bottom: 44px;
     }
     .hero-copy { min-width: 0; }
 
     .hero-scenario-wrap {
-      display: inline-flex; align-items: center; gap: 10px;
-      margin-bottom: 10px;
-      min-height: 48px;
+      display: inline-flex; align-items: center;
+      margin-bottom: 6px;
+      min-height: 44px;
     }
     .hero-scenario {
-      font-size: clamp(34px, 4.4vw, 54px);
+      font-size: clamp(32px, 4.2vw, 52px);
       font-weight: 700;
       line-height: 1;
       letter-spacing: -0.03em;
@@ -134,12 +132,13 @@
     .hero-scenario.fade-out { opacity: 0; transform: translateY(-6px); }
 
     .hero h1 {
-      margin: 0 0 16px;
-      font-size: clamp(44px, 5.8vw, 72px);
-      line-height: 0.98;
+      margin: 0 0 14px;
+      font-size: clamp(40px, 5.4vw, 68px);
+      line-height: 1.02;
       font-weight: 700;
       letter-spacing: -0.04em;
     }
+    .nowrap-line { white-space: nowrap; }
     .grad-text {
       background: linear-gradient(95deg, #ffffff 8%, var(--electric-soft) 50%, var(--lime) 94%);
       -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -148,11 +147,11 @@
     @keyframes shine { to { background-position: 200% center; } }
 
     .hero-lead {
-      margin: 0 0 24px;
-      font-size: 16.5px;
+      margin: 0 0 22px;
+      font-size: 16px;
       color: var(--muted);
       max-width: 470px;
-      line-height: 1.6;
+      line-height: 1.55;
       font-weight: 400;
     }
 
@@ -161,8 +160,8 @@
     .btn-cta-pulse {
       position: relative;
       overflow: hidden;
-      padding: 15px 26px;
-      font-size: 15px;
+      padding: 15px 28px;
+      font-size: 15.5px;
       font-weight: 800;
       animation: ctaFloat 2.6s ease-in-out infinite;
     }
@@ -185,24 +184,24 @@
     }
 
     .hero-micro {
-      margin-top: 14px;
+      margin-top: 13px;
       font-size: 13px;
       font-weight: 700;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
       color: #cbd5e1;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       flex-wrap: wrap;
     }
     .hero-micro .dot-sep { color: var(--lime); font-weight: 900; }
 
-    /* Hero Image Showcase */
+    /* Clean Hero Image Showcase (no 01.02.03 text or sentences) */
     .hero-visual-stage {
       background: linear-gradient(145deg, rgba(14, 20, 38, 0.92), rgba(7, 10, 18, 0.95));
       border: 1px solid var(--border);
       border-radius: 26px;
-      padding: 14px;
+      padding: 12px;
       box-shadow: 0 28px 64px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.06);
       position: relative;
     }
@@ -210,7 +209,7 @@
       position: relative;
       width: 100%;
       aspect-ratio: 4 / 4.2;
-      max-height: 490px;
+      max-height: 480px;
       border-radius: 18px;
       overflow: hidden;
       background: #060911;
@@ -235,137 +234,10 @@
       object-position: center;
       display: block;
     }
-    .hero-slide-overlay {
-      position: absolute;
-      inset: auto 0 0 0;
-      padding: 46px 16px 14px;
-      background: linear-gradient(to top, rgba(5, 7, 12, 0.94) 10%, rgba(5, 7, 12, 0.55) 60%, transparent);
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 10px;
-    }
-    .slide-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 11.5px;
-      font-weight: 800;
-      letter-spacing: 0.4px;
-      backdrop-filter: blur(10px);
-      background: rgba(5, 7, 12, 0.78);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: #fff;
-    }
-    .slide-pill .s-dot { width: 8px; height: 8px; border-radius: 999px; }
-    .slide-caption-sub {
-      font-size: 12px;
-      color: #cbd5e1;
-      font-weight: 600;
-      text-align: right;
-    }
-    .hero-dots {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      margin-top: 12px;
-    }
-    .hero-dot-btn {
-      border: 0;
-      background: rgba(255, 255, 255, 0.12);
-      color: var(--muted);
-      border-radius: 999px;
-      padding: 5px 12px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.25s ease;
-      font-family: inherit;
-    }
-    .hero-dot-btn.active {
-      background: var(--lime);
-      color: var(--void);
-    }
 
-    /* 3-Step Interactive Bar (MUST stay 3-in-a-row side-by-side even on mobile!) */
-    .story-stage {
-      background: linear-gradient(145deg, rgba(14, 20, 38, 0.88), rgba(7, 10, 18, 0.92));
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 18px;
-      margin-bottom: 24px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
-    }
-    .story-steps {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-    }
-    .story-beat {
-      background: rgba(5, 7, 12, 0.76);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 16px;
-      padding: 16px 14px;
-      cursor: pointer;
-      min-width: 0;
-      transition: transform 0.3s cubic-bezier(.22,1,.36,1), border-color 0.3s, box-shadow 0.3s;
-    }
-    .story-beat.active {
-      border-color: var(--lime);
-      transform: translateY(-3px);
-      box-shadow: 0 12px 26px rgba(196, 255, 0, 0.13);
-    }
-    .beat-num {
-      font-size: 10.5px; font-weight: 800; letter-spacing: 1.2px; color: var(--muted);
-      margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
-    }
-    .story-beat.active .beat-num { color: var(--lime); }
-    .beat-visual { height: 58px; display: grid; place-items: center; margin-bottom: 10px; position: relative; }
-    .beat-title { font-size: 14px; font-weight: 700; line-height: 1.25; }
-    .beat-tag { font-size: 11.5px; color: var(--muted); margin-top: 3px; line-height: 1.3; }
-
-    .hazard-beacon {
-      width: 44px; height: 44px; border-radius: 13px;
-      background: rgba(255, 59, 92, 0.14); border: 1.5px solid rgba(255, 59, 92, 0.55);
-      color: var(--danger-soft); display: grid; place-items: center;
-      animation: hazardPulse 2s ease-in-out infinite;
-    }
-    @keyframes hazardPulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 59, 92, 0.45); transform: scale(1); }
-      50% { box-shadow: 0 0 0 9px rgba(255, 59, 92, 0); transform: scale(1.04); }
-    }
-    .qr-reticle {
-      width: 46px; height: 46px; border: 2px solid var(--electric); border-radius: 12px;
-      position: relative; display: grid; place-items: center; background: rgba(43, 89, 255, 0.1); overflow: hidden;
-    }
-    .qr-reticle::after {
-      content: ''; position: absolute; left: 4px; right: 4px; height: 2px;
-      background: var(--lime); box-shadow: 0 0 10px var(--lime); animation: laser 2s ease-in-out infinite;
-    }
-    @keyframes laser { 0%, 100% { top: 6px; } 50% { top: 36px; } }
-    .radar-call {
-      width: 42px; height: 42px; border-radius: 999px; background: var(--lime); color: var(--void);
-      display: grid; place-items: center; position: relative;
-    }
-    .radar-call::before, .radar-call::after {
-      content: ''; position: absolute; inset: -5px; border-radius: 999px;
-      border: 2px solid var(--lime); opacity: 0; animation: ripple 2.2s cubic-bezier(0, .5, .5, 1) infinite;
-    }
-    .radar-call::after { animation-delay: 1.1s; }
-    @keyframes ripple { 0% { transform: scale(0.85); opacity: 0.7; } 100% { transform: scale(1.6); opacity: 0; } }
-
-    .story-caption {
-      margin-top: 14px; padding: 11px 14px; border-radius: 12px;
-      background: rgba(43, 89, 255, 0.09); border: 1px solid rgba(43, 89, 255, 0.22);
-      font-size: 13px; font-weight: 500; color: #dbeafe;
-    }
-
-    /* 3-Icon Trust Strip (Also stays 3-in-a-row on mobile!) */
+    /* 3-Icon Trust Strip (Stays 3-in-a-row on mobile too!) */
     .why-strip {
-      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 62px;
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 58px;
     }
     .why-item {
       background: rgba(11, 15, 26, 0.72); border: 1px solid rgba(255, 255, 255, 0.07);
@@ -387,17 +259,17 @@
     .sec-head h2 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -0.03em; }
     .sec-head p { margin: 6px 0 0; font-size: 14.5px; color: var(--muted); }
 
-    /* Visual 4-Step How It Works (Images 4, 5, 6, 7) */
+    /* Visual 5-Step How It Works */
     .how-section { margin-bottom: 68px; }
     .how-grid {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 18px;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
     }
     .how-card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 20px;
+      border-radius: 18px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -406,7 +278,7 @@
     .how-card:hover { transform: translateY(-4px); border-color: rgba(196, 255, 0, 0.45); }
     .how-img-wrap {
       position: relative;
-      aspect-ratio: 4 / 3.4;
+      aspect-ratio: 1 / 1;
       background: #060911;
       overflow: hidden;
     }
@@ -416,24 +288,46 @@
     }
     .how-card:hover .how-img-wrap img { transform: scale(1.04); }
     .how-step-badge {
-      position: absolute; top: 10px; left: 10px;
-      background: rgba(5, 7, 12, 0.84);
+      position: absolute; top: 9px; left: 9px;
+      background: rgba(5, 7, 12, 0.86);
       backdrop-filter: blur(8px);
       border: 1px solid rgba(196, 255, 0, 0.42);
       color: var(--lime);
-      font-size: 10.5px; font-weight: 800; letter-spacing: 0.7px;
-      padding: 4px 10px; border-radius: 999px;
+      font-size: 10px; font-weight: 800; letter-spacing: 0.7px;
+      padding: 4px 9px; border-radius: 999px;
     }
-    .how-body { padding: 15px 16px 18px; }
-    .how-title { font-size: 16px; font-weight: 700; margin: 0 0 5px; letter-spacing: -0.02em; }
-    .how-desc { font-size: 12.5px; color: var(--muted); margin: 0; line-height: 1.45; }
+    .how-body { padding: 14px 14px 16px; }
+    .how-title { font-size: 15px; font-weight: 700; margin: 0 0 5px; letter-spacing: -0.02em; line-height: 1.3; }
+    .how-desc { font-size: 12px; color: var(--muted); margin: 0; line-height: 1.45; }
 
-    /* Bundles Grid */
-    .bundle-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 20px;
+    /* Packs Comparison Rows: Tier stacked vertically, Monthly & Lifetime side-by-side in each row */
+    .tier-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 26px;
       margin-bottom: 68px;
+    }
+    .tier-block {
+      background: rgba(10, 14, 26, 0.65);
+      border: 1px solid rgba(43, 89, 255, 0.22);
+      border-radius: 24px;
+      padding: 22px;
+    }
+    .tier-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .tier-head h3 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
+    .tier-head span { font-size: 13px; color: var(--muted); font-weight: 600; }
+
+    .compare-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
       align-items: stretch;
     }
 
@@ -441,46 +335,45 @@
       background: var(--card);
       backdrop-filter: blur(16px);
       border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 24px 20px;
+      border-radius: 20px;
+      padding: 22px 20px;
       display: flex;
       flex-direction: column;
+      min-width: 0;
       transition: transform 0.28s cubic-bezier(.22,1,.36,1), border-color 0.28s;
-      animation: fadeUp 0.5s cubic-bezier(.22,1,.36,1) both;
     }
-    .bundle-card:hover { transform: translateY(-5px); border-color: rgba(43, 89, 255, 0.65); }
+    .bundle-card:hover { transform: translateY(-4px); border-color: rgba(43, 89, 255, 0.65); }
     .bundle-card.popular {
       border-color: var(--lime);
-      background: linear-gradient(160deg, rgba(16, 24, 42, 0.95), rgba(10, 16, 26, 0.95));
-      box-shadow: 0 20px 46px rgba(196, 255, 0, 0.12);
+      background: linear-gradient(160deg, rgba(16, 24, 42, 0.96), rgba(10, 16, 26, 0.96));
+      box-shadow: 0 18px 42px rgba(196, 255, 0, 0.11);
     }
-    @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
 
-    .b-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; }
+    .b-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
     .pill {
       display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px;
       font-size: 10px; font-weight: 800; letter-spacing: 0.6px;
     }
     .pill-blue { background: var(--cobalt-dim); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.35); }
     .pill-lime { background: var(--lime); color: var(--void); }
-    .b-name { font-size: 19px; font-weight: 700; margin: 0; letter-spacing: -0.02em; }
-    .b-sub { font-size: 12.5px; color: var(--muted); margin: 4px 0 18px; }
+    .b-name { font-size: 18px; font-weight: 700; margin: 0; letter-spacing: -0.02em; }
+    .b-sub { font-size: 12.5px; color: var(--muted); margin: 4px 0 14px; }
     .b-price {
-      font-size: 38px; font-weight: 700; letter-spacing: -0.04em; margin-bottom: 18px;
-      display: flex; align-items: baseline; gap: 8px;
+      font-size: 36px; font-weight: 700; letter-spacing: -0.04em; margin-bottom: 14px;
+      display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
     }
     .b-price span { font-size: 12.5px; color: var(--muted); font-weight: 600; letter-spacing: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
     .bundle-card.popular .b-price { color: var(--lime); }
     .b-feats {
-      list-style: none; padding: 0; margin: 0 0 24px; flex: 1;
-      display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: #cbd5e1;
+      list-style: none; padding: 0; margin: 0 0 20px; flex: 1;
+      display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; color: #cbd5e1;
     }
-    .b-feats li { display: flex; align-items: center; gap: 9px; }
-    .b-feats li::before { content: '✓'; color: var(--lime); font-weight: 800; font-size: 13px; }
+    .b-feats li { display: flex; align-items: flex-start; gap: 8px; line-height: 1.35; }
+    .b-feats li::before { content: '✓'; color: var(--lime); font-weight: 800; font-size: 13px; flex-shrink: 0; }
 
     /* Buttons */
     .btn {
-      border: 0; border-radius: 13px; padding: 13px 18px; font-size: 13.5px; font-weight: 700;
+      border: 0; border-radius: 13px; padding: 13px 16px; font-size: 13.5px; font-weight: 700;
       cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
       text-decoration: none; gap: 7px; transition: transform .18s, box-shadow .2s, background .2s;
       font-family: inherit;
@@ -531,25 +424,10 @@
       margin: 0; padding: 0 20px 17px; font-size: 13.5px; color: var(--muted); line-height: 1.6;
     }
 
-    /* Final Conversion Banner */
-    .final-cta {
-      margin-top: 64px;
-      background: linear-gradient(135deg, rgba(43, 89, 255, 0.16), rgba(196, 255, 0, 0.1));
-      border: 1px solid rgba(196, 255, 0, 0.32);
-      border-radius: 24px;
-      padding: 32px 28px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 20px;
-      flex-wrap: wrap;
-    }
-    .final-cta h2 { margin: 0 0 6px; font-size: 26px; letter-spacing: -0.03em; }
-    .final-cta p { margin: 0; font-size: 14px; color: #cbd5e1; }
-
+    /* Clean Copyright Footer + Discreet Admin Link */
     .site-footer {
-      margin-top: 44px;
-      padding-top: 22px;
+      margin-top: 56px;
+      padding: 24px 0 8px;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
       display: flex;
       justify-content: space-between;
@@ -559,13 +437,23 @@
       font-size: 12.5px;
       color: var(--muted);
     }
-    .site-footer a { color: var(--muted); text-decoration: none; }
-    .site-footer a:hover { color: var(--lime); }
+    .footer-links { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .footer-links a { color: var(--muted); text-decoration: none; font-size: 12px; }
+    .footer-links a:hover { color: var(--lime); }
+    .admin-subtle {
+      font-size: 10px !important;
+      color: var(--muted) !important;
+      opacity: 0.22;
+      letter-spacing: 0.3px;
+      text-decoration: none;
+      transition: opacity 0.2s;
+    }
+    .admin-subtle:hover { opacity: 0.65; }
 
-    /* Checkout Modal (Image 8 Inspired Clean Layout + Step 1 Activation Guide) */
+    /* Checkout Modal */
     label {
       display: block; font-size: 11px; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.65px; color: var(--muted); margin: 14px 0 6px;
+      letter-spacing: 0.65px; color: var(--muted); margin: 12px 0 6px;
     }
     input, select {
       width: 100%; padding: 12px 13px; background: #060911;
@@ -611,8 +499,7 @@
     .modal-qna .qna-btn { padding: 12px 14px; font-size: 13px; }
     .modal-qna .qna-inner p { padding: 0 14px 12px; font-size: 12px; }
 
-    /* Payment Form Styling (inspired by Image 8) */
-    .pay-head { margin-bottom: 14px; }
+    .pay-head { margin-bottom: 12px; }
     .pay-head h3 { margin: 0 0 3px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
     .pay-head p { margin: 0; font-size: 12.5px; color: var(--muted); }
 
@@ -649,7 +536,7 @@
     .coupon-err { color: var(--danger); }
 
     .pay-total-row {
-      margin-top: 16px;
+      margin-top: 14px;
       padding-top: 14px;
       border-top: 1px solid rgba(255, 255, 255, 0.1);
       display: flex;
@@ -666,55 +553,35 @@
     .hide { display: none !important; }
 
     /* Responsive Breakpoints */
-    @media (max-width: 1060px) {
-      .bundle-grid { grid-template-columns: repeat(2, 1fr); }
-      .how-grid { grid-template-columns: repeat(2, 1fr); }
+    @media (max-width: 1080px) {
+      .how-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
     @media (max-width: 960px) {
-      .hero { grid-template-columns: 1fr; gap: 26px; margin-bottom: 30px; }
+      .hero { grid-template-columns: 1fr; gap: 20px; margin-bottom: 24px; }
       .hero-lead { max-width: 100%; }
-      .hero-slider { max-height: 430px; aspect-ratio: 1 / 1; }
+      .hero-slider { max-height: 410px; aspect-ratio: 1 / 1; }
     }
     @media (max-width: 640px) {
-      .topbar { padding: 11px 14px; gap: 8px; }
-      .brand { font-size: 14.5px; gap: 8px; }
+      .topbar { padding: 10px 14px; gap: 8px; }
+      .brand { font-size: 16px; gap: 8px; }
       .brand-mark { width: 29px; height: 29px; font-size: 11.5px; border-radius: 8px; }
-      .nav-links { gap: 10px; }
-      .nav-links a { font-size: 12px; }
-      .live-badge { padding: 4px 8px; font-size: 10px; }
+      .pricing-nav-btn { padding: 6px 13px; font-size: 12px; }
 
-      .wrap { padding: 22px 14px 54px; }
-      .hero-scenario-wrap { min-height: 36px; margin-bottom: 6px; }
-      .hero-scenario { font-size: clamp(28px, 8.5vw, 38px); }
-      .hero h1 { font-size: clamp(36px, 10.5vw, 52px); margin-bottom: 12px; }
-      .hero-lead { font-size: 14.5px; margin-bottom: 18px; }
-      .hero-cta-row { flex-direction: column; align-items: stretch; gap: 10px; }
-      .hero-cta-row .btn { width: 100%; }
-      .hero-micro { justify-content: center; font-size: 12px; }
+      .wrap { padding: 16px 14px 48px; }
+      .hero { gap: 16px; margin-bottom: 22px; }
+      .hero-scenario-wrap { min-height: 30px; margin-bottom: 4px; }
+      .hero-scenario { font-size: clamp(26px, 7.5vw, 34px); }
+      .hero h1 { font-size: clamp(34px, 9.8vw, 46px); margin-bottom: 10px; line-height: 1.03; }
+      .hero-lead { font-size: 13.5px; margin-bottom: 14px; line-height: 1.48; }
+      .hero-cta-row { flex-direction: column; align-items: stretch; }
+      .hero-cta-row .btn { width: 100%; padding: 13px 18px; font-size: 14.5px; }
+      .hero-micro { justify-content: center; font-size: 11.5px; margin-top: 10px; gap: 5px; }
 
-      .hero-visual-stage { padding: 10px; border-radius: 20px; }
-      .hero-slider { aspect-ratio: 1 / 1; max-height: 340px; border-radius: 14px; }
-      .hero-slide-overlay { padding: 34px 12px 10px; }
-      .slide-pill { font-size: 10.5px; padding: 5px 10px; }
-      .slide-caption-sub { font-size: 10.5px; }
+      .hero-visual-stage { padding: 8px; border-radius: 18px; }
+      .hero-slider { aspect-ratio: 1 / 0.96; max-height: 330px; border-radius: 13px; }
 
-      /* KEEP THE 3 CARDS IN ONE ROW SIDE-BY-SIDE ON MOBILE! */
-      .story-stage { padding: 12px 10px; border-radius: 18px; margin-bottom: 14px; }
-      .story-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
-      .story-beat { padding: 10px 7px; border-radius: 12px; text-align: center; }
-      .beat-num { font-size: 8.5px; letter-spacing: 0.4px; margin-bottom: 7px; justify-content: center; gap: 4px; }
-      .beat-num span:last-child { display: none; }
-      .beat-visual { height: 38px; margin-bottom: 7px; }
-      .hazard-beacon, .qr-reticle { width: 34px; height: 34px; border-radius: 10px; }
-      .hazard-beacon svg, .qr-reticle svg { width: 17px; height: 17px; }
-      .radar-call { width: 32px; height: 32px; }
-      .radar-call svg { width: 15px; height: 15px; }
-      .beat-title { font-size: 11px; font-weight: 700; }
-      .beat-tag { font-size: 9.5px; line-height: 1.25; margin-top: 3px; }
-      .story-caption { margin-top: 10px; padding: 9px 11px; font-size: 11.5px; }
-
-      /* Keep 3 benefit cards in 1 row side-by-side on mobile too */
-      .why-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-bottom: 40px; }
+      /* 3 benefit cards in 1 row side-by-side on mobile */
+      .why-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-bottom: 34px; }
       .why-item {
         flex-direction: column;
         align-items: center;
@@ -723,34 +590,48 @@
         gap: 8px;
         border-radius: 13px;
       }
-      .why-ico { width: 34px; height: 34px; border-radius: 10px; }
-      .why-ico svg { width: 16px; height: 16px; }
+      .why-ico { width: 32px; height: 32px; border-radius: 9px; }
+      .why-ico svg { width: 15px; height: 15px; }
       .why-title { font-size: 11px; line-height: 1.2; }
       .why-sub { font-size: 9.5px; line-height: 1.25; }
 
-      .sec-head { margin-bottom: 16px; }
-      .sec-head h2 { font-size: 24px; }
-      .sec-head p { font-size: 13.5px; }
+      .sec-head { margin-bottom: 14px; }
+      .sec-head h2 { font-size: 23px; }
+      .sec-head p { font-size: 13px; }
 
-      .how-section { margin-bottom: 44px; }
+      .how-section { margin-bottom: 38px; }
       .how-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-      .how-card { border-radius: 15px; }
-      .how-img-wrap { aspect-ratio: 1 / 1; }
+      .how-card:last-child { grid-column: 1 / -1; }
+      .how-card:last-child .how-img-wrap { aspect-ratio: 16 / 9; }
+      .how-card { border-radius: 14px; }
       .how-step-badge { top: 7px; left: 7px; font-size: 9.5px; padding: 3px 8px; }
       .how-body { padding: 11px 11px 13px; }
-      .how-title { font-size: 13.5px; }
+      .how-title { font-size: 13px; }
       .how-desc { font-size: 11px; line-height: 1.35; }
 
-      .bundle-grid { grid-template-columns: 1fr; gap: 14px; margin-bottom: 44px; }
-      .bundle-card { padding: 20px 18px; border-radius: 18px; }
-      .b-price { font-size: 32px; margin-bottom: 14px; }
+      /* Monthly vs Lifetime side-by-side in the same row even on mobile! */
+      .tier-stack { gap: 16px; margin-bottom: 40px; }
+      .tier-block { padding: 14px 10px; border-radius: 18px; }
+      .tier-head { margin-bottom: 12px; padding: 0 2px; }
+      .tier-head h3 { font-size: 17px; }
+      .tier-head span { font-size: 11.5px; }
+      .compare-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .bundle-card { padding: 13px 10px; border-radius: 14px; }
+      .b-top { margin-bottom: 8px; }
+      .pill { font-size: 8.5px; padding: 3px 7px; }
+      .b-name { font-size: 13.5px; }
+      .b-sub { font-size: 10.5px; margin: 3px 0 10px; line-height: 1.3; }
+      .b-price { font-size: 23px; margin-bottom: 10px; gap: 4px; }
+      .b-price span { font-size: 10px; }
+      .b-feats { font-size: 10.5px; gap: 6px; margin-bottom: 12px; }
+      .b-feats li { gap: 5px; }
+      .b-feats li::before { font-size: 11px; }
+      .bundle-card .btn { padding: 10px 8px; font-size: 11.5px; border-radius: 10px; }
 
       .qna-btn { padding: 14px 15px; font-size: 13.5px; }
       .qna-inner p { padding: 0 15px 14px; font-size: 12.5px; }
 
-      .final-cta { margin-top: 44px; padding: 22px 18px; border-radius: 18px; }
-      .final-cta h2 { font-size: 21px; }
-      .final-cta .btn { width: 100%; }
+      .site-footer { margin-top: 38px; padding-top: 18px; font-size: 11.5px; }
 
       .backdrop { padding: 10px; }
       .modal { padding: 18px 16px; border-radius: 20px; max-height: 92vh; }
@@ -763,17 +644,11 @@
   <div class="orb orb-lime"></div>
 
   <header class="topbar">
-    <div class="brand">
+    <a href="#" class="brand">
       <div class="brand-mark">QR</div>
-      <span>ParkPulse</span>
-    </div>
-    <nav class="nav-links">
-      <a href="#how-it-works">How It Works</a>
-      <a href="#bundles">Packs</a>
-      <a href="#faq">Q&amp;A</a>
-      <a href="/admin">Admin</a>
-      <span class="live-badge"><span class="pulse-dot"></span> LIVE</span>
-    </nav>
+      <span>Park+</span>
+    </a>
+    <a href="#bundles" class="pricing-nav-btn">Pricing</a>
   </header>
 
   <main class="wrap">
@@ -784,8 +659,7 @@
           <span id="heroScenarioTitle" class="hero-scenario is-accident">Accident?</span>
         </div>
         <h1>
-          Scan.<br />
-          Call.<br />
+          <span class="nowrap-line">Scan. Call.</span><br />
           <span class="grad-text">Inform.</span>
         </h1>
         <p class="hero-lead">
@@ -793,9 +667,10 @@
         </p>
         <div class="hero-cta-row">
           <a href="#bundles" class="btn btn-lime btn-cta-pulse">Get Your QR Sticker →</a>
-          <a href="#how-it-works" class="btn btn-ghost">See How It Works</a>
         </div>
         <div class="hero-micro">
+          <span>Buy</span>
+          <span class="dot-sep">·</span>
           <span>Download</span>
           <span class="dot-sep">·</span>
           <span>Register</span>
@@ -806,89 +681,23 @@
         </div>
       </div>
 
-      <!-- Large 3-Image Auto-Rotating Hero Showcase (Changes every 3 seconds) -->
+      <!-- Large 3-Image Auto-Rotating Hero Showcase (Changes every 3 seconds, clean image only) -->
       <div class="hero-visual-stage">
         <div class="hero-slider" id="heroSlider">
           <div class="hero-slide active" data-slide="0">
             <img src="/images/hero-accident.webp" alt="Accident emergency QR sticker scanned on car windshield" />
-            <div class="hero-slide-overlay">
-              <span class="slide-pill"><span class="s-dot" style="background:#ff6b81;"></span> 01 · ACCIDENT?</span>
-              <span class="slide-caption-sub">Alert family &amp; owner in 1 tap</span>
-            </div>
           </div>
           <div class="hero-slide" data-slide="1">
             <img src="/images/hero-parking.webp" alt="Wrong parking car windshield QR sticker scanned by phone" />
-            <div class="hero-slide-overlay">
-              <span class="slide-pill"><span class="s-dot" style="background:#fbbf24;"></span> 02 · WRONG PARKING?</span>
-              <span class="slide-caption-sub">Move your car before towing</span>
-            </div>
           </div>
           <div class="hero-slide" data-slide="2">
             <img src="/images/hero-emergency.webp" alt="Emergency QR sticker on car windshield" />
-            <div class="hero-slide-overlay">
-              <span class="slide-pill"><span class="s-dot" style="background:#c4ff00;"></span> 03 · EMERGENCY?</span>
-              <span class="slide-caption-sub">Instant Scan · Call · Inform</span>
-            </div>
           </div>
-        </div>
-        <div class="hero-dots" id="heroDots">
-          <button type="button" class="hero-dot-btn active" data-slide="0">01 Accident?</button>
-          <button type="button" class="hero-dot-btn" data-slide="1">02 Wrong parking?</button>
-          <button type="button" class="hero-dot-btn" data-slide="2">03 Emergency?</button>
         </div>
       </div>
     </section>
 
-    <!-- 3-Card Interactive Flow (Side-by-Side even on Mobile!) -->
-    <section class="story-stage">
-      <div class="story-steps" id="storySteps">
-        <div class="story-beat active" data-step="0">
-          <div class="beat-num"><span>01</span><span>CRISIS</span></div>
-          <div class="beat-visual">
-            <div class="hazard-beacon">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
-                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-                <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
-              </svg>
-            </div>
-          </div>
-          <div class="beat-title">Emergency Hits</div>
-          <div class="beat-tag">Owner Not Nearby / Accident</div>
-        </div>
-
-        <div class="story-beat" data-step="1">
-          <div class="beat-num"><span>02</span><span>SCAN</span></div>
-          <div class="beat-visual">
-            <div class="qr-reticle">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2">
-                <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
-                <rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/>
-              </svg>
-            </div>
-          </div>
-          <div class="beat-title">1-Sec Scan</div>
-          <div class="beat-tag">Open Any Phone Camera</div>
-        </div>
-
-        <div class="story-beat" data-step="2">
-          <div class="beat-num"><span>03</span><span>INFORM</span></div>
-          <div class="beat-visual">
-            <div class="radar-call">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6">
-                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/>
-              </svg>
-            </div>
-          </div>
-          <div class="beat-title">Call &amp; Inform</div>
-          <div class="beat-tag">Owner &amp; Emergency Family Members</div>
-        </div>
-      </div>
-      <div class="story-caption" id="storyCaption">
-        <span>01 · Your vehicle blocks a gate or faces an emergency — strangers need to reach you now.</span>
-      </div>
-    </section>
-
-    <!-- 3 Key Trust Pillars (Also Side-by-Side on Mobile!) -->
+    <!-- 3 Key Trust Pillars (Side-by-Side on Mobile too) -->
     <section class="why-strip">
       <div class="why-item">
         <div class="why-ico ico-red">
@@ -928,32 +737,32 @@
       </div>
     </section>
 
-    <!-- B. How It Works (Images 4, 5, 6, 7) -->
+    <!-- B. How It Works (5 Visual Photo Steps) -->
     <section id="how-it-works" class="how-section">
       <div class="sec-head">
         <h2>How It Works</h2>
-        <p>Download · Register · Print · Stick — live in under 60 seconds</p>
+        <p>Buy · Download · Register · Print · Stick — live in under 60 seconds</p>
       </div>
       <div class="how-grid">
         <article class="how-card">
           <div class="how-img-wrap">
-            <img src="/images/step-1-download.webp" alt="Download your high-resolution car QR sticker" loading="lazy" />
-            <span class="how-step-badge">01 · DOWNLOAD</span>
+            <img src="/images/step-1-buy.webp" alt="Buy your QR pack and download it" loading="lazy" />
+            <span class="how-step-badge">01 · BUY</span>
           </div>
           <div class="how-body">
-            <h3 class="how-title">Get Your QR Pack</h3>
-            <p class="how-desc">Choose your pack and unlock crisp PNG, SVG &amp; A4 print-ready stickers instantly.</p>
+            <h3 class="how-title">Buy your QR pack</h3>
+            <p class="how-desc">Buy your QR pack and download it.</p>
           </div>
         </article>
 
         <article class="how-card">
           <div class="how-img-wrap">
-            <img src="/images/step-2-register.webp" alt="Scan QR once to register vehicle and emergency contact numbers" loading="lazy" />
+            <img src="/images/step-2-register.webp" alt="Open phone camera, scan it, give details to register" loading="lazy" />
             <span class="how-step-badge">02 · REGISTER</span>
           </div>
           <div class="how-body">
-            <h3 class="how-title">Scan &amp; Save Numbers</h3>
-            <p class="how-desc">Scan once with any camera to save Vehicle No., Mobile, Alternate &amp; Family contact.</p>
+            <h3 class="how-title">Scan and register your number</h3>
+            <p class="how-desc">Open phone camera, scan it, give details. Now registration completed.</p>
           </div>
         </article>
 
@@ -975,19 +784,30 @@
           </div>
           <div class="how-body">
             <h3 class="how-title">Stick on Windshield</h3>
-            <p class="how-desc">Place it inside your car or bike glass — anyone can scan &amp; call you without an app.</p>
+            <p class="how-desc">Place it neatly inside your car or bike windshield glass.</p>
+          </div>
+        </article>
+
+        <article class="how-card">
+          <div class="how-img-wrap">
+            <img src="/images/step-5-scan.webp" alt="Ready to scan - anyone can scan and call you without any app" loading="lazy" />
+            <span class="how-step-badge">05 · READY TO SCAN</span>
+          </div>
+          <div class="how-body">
+            <h3 class="how-title">Ready to Scan</h3>
+            <p class="how-desc">Anyone can scan &amp; call you without any app.</p>
           </div>
         </article>
       </div>
     </section>
 
-    <!-- Sticker Packs -->
+    <!-- Sticker Packs: Monthly vs Lifetime Comparison Side-by-Side -->
     <section id="bundles">
       <div class="sec-head">
         <h2>Choose Your Pack</h2>
-        <p>Instant high-res download — stick it once, stay reachable everywhere</p>
+        <p>Compare Monthly vs Lifetime for every pack — instant download right after checkout</p>
       </div>
-      <div class="bundle-grid" id="bundleGrid"></div>
+      <div class="tier-stack" id="bundleGrid"></div>
     </section>
 
     <!-- Motion-Animated Q&A -->
@@ -999,27 +819,19 @@
       <div class="qna-list" id="mainFaq"></div>
     </section>
 
-    <!-- Final Conversion CTA -->
-    <section class="final-cta">
-      <div>
-        <h2>Never Miss an Urgent Vehicle Alert</h2>
-        <p>Instant digital QR sticker pack — ready to print and activate in 30 seconds.</p>
-      </div>
-      <a href="#bundles" class="btn btn-lime btn-cta-pulse">Get Your QR Sticker →</a>
-    </section>
-
+    <!-- Clean Standard Copyright Footer (No Social Handles, Subtle Admin Link) -->
     <footer class="site-footer">
-      <span><strong>ParkPulse</strong> · Scan. Call. Inform.</span>
-      <div style="display:flex;gap:16px;">
+      <span>© <span id="yrSpan">2026</span> <strong>Park+</strong>. All rights reserved.</span>
+      <div class="footer-links">
+        <a href="#bundles">Pricing</a>
         <a href="#how-it-works">How It Works</a>
-        <a href="#bundles">Packs</a>
         <a href="#faq">Q&amp;A</a>
-        <a href="/admin">Admin</a>
+        <a href="/admin" class="admin-subtle" title="Store Admin">admin</a>
       </div>
     </footer>
   </main>
 
-  <!-- 2-Step Animated Modal: Step 1 (Activation Guide + QnA) -> Step 2 (Image 8 Inspired Clean Payment Form) -->
+  <!-- 2-Step Animated Modal: Step 1 (Activation Guide + QnA) -> Step 2 (Payment Form) -->
   <div id="checkoutBackdrop" class="backdrop">
     <div class="modal">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
@@ -1040,7 +852,7 @@
           <div class="act-card">
             <div class="act-num">1</div>
             <div>
-              <strong>Download &amp; Print Sticker</strong>
+              <strong>Buy &amp; Download Sticker</strong>
               <span>Get instant PNG, SVG or PDF print sheet right after checkout.</span>
             </div>
           </div>
@@ -1067,7 +879,7 @@
         </button>
       </div>
 
-      <!-- STEP 2: Clean Payment Form (Image 8 layout, zero-form checkout) -->
+      <!-- STEP 2: Clean Payment Form -->
       <form id="checkoutForm" class="step-pane hide">
         <button type="button" id="backToStep1Btn" class="btn btn-ghost" style="padding:6px 12px;font-size:12px;margin-bottom:12px;">
           ← Back to Activation Guide
@@ -1099,6 +911,9 @@
           <input id="ckCustomNote" placeholder="e.g. Society Gate, Valet Parking, Fleet" />
         </div>
 
+        <label>Mobile Number (Optional — for order reference)</label>
+        <input id="ckPhone" type="tel" placeholder="10-digit mobile number" autocomplete="tel" />
+
         <label>Coupon Code</label>
         <div class="coupon-row">
           <input id="ckCoupon" placeholder="Enter coupon code" autocomplete="off" />
@@ -1120,6 +935,8 @@
   </div>
 
   <script>
+    document.getElementById('yrSpan').textContent = String(new Date().getFullYear());
+
     const esc = (s) =>
       String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 
@@ -1131,13 +948,11 @@
     ];
     let heroIdx = 0;
     const heroSlides = document.querySelectorAll('.hero-slide');
-    const heroDots = document.querySelectorAll('.hero-dot-btn');
     const heroScenarioEl = document.getElementById('heroScenarioTitle');
 
     function setHeroSlide(idx) {
       heroIdx = idx;
       heroSlides.forEach((s, i) => s.classList.toggle('active', i === idx));
-      heroDots.forEach((d, i) => d.classList.toggle('active', i === idx));
 
       const sc = HERO_SCENARIOS[idx];
       heroScenarioEl.classList.add('fade-out');
@@ -1147,36 +962,13 @@
       }, 170);
     }
 
-    let heroTimer = setInterval(() => setHeroSlide((heroIdx + 1) % 3), 3000);
-    heroDots.forEach((btn) => {
-      btn.onclick = () => {
-        clearInterval(heroTimer);
-        setHeroSlide(Number(btn.dataset.slide));
-        heroTimer = setInterval(() => setHeroSlide((heroIdx + 1) % 3), 3000);
-      };
-    });
-
-    // Interactive 3-Card Story Strip
-    const captions = [
-      '01 · Your vehicle blocks a gate or faces an accident — strangers need to reach you now.',
-      '02 · Anyone opens any phone camera and scans your sticker — zero app needed.',
-      '03 · 1 tap calls you directly or dials your Emergency Family Members immediately.'
-    ];
-    let storyIdx = 0;
-    const beats = document.querySelectorAll('.story-beat');
-    function setStoryStep(idx) {
-      storyIdx = idx;
-      beats.forEach((b, i) => b.classList.toggle('active', i === idx));
-      document.getElementById('storyCaption').innerHTML = `<span>${captions[idx]}</span>`;
-    }
-    beats.forEach((b) => { b.onclick = () => setStoryStep(Number(b.dataset.step)); });
-    setInterval(() => setStoryStep((storyIdx + 1) % 3), 3600);
+    setInterval(() => setHeroSlide((heroIdx + 1) % 3), 3000);
 
     // Motion Q&A Data
     const FAQS = [
       {
         q: 'How do I activate my QR sticker after downloading?',
-        a: 'Download & print your sticker, then scan it once with your phone camera. Fill your Vehicle Number, Mobile Number, Alternate & Emergency Family Number once — your sticker goes live immediately.'
+        a: 'Buy & download your sticker, then scan it once with your phone camera. Fill your Vehicle Number, Mobile Number, Alternate & Emergency Family Number once — your sticker goes live immediately.'
       },
       {
         q: 'Does the person scanning need to install any app?',
@@ -1187,8 +979,8 @@
         a: 'Scanners see dedicated buttons for your Primary Number, Alternate Number, and Emergency Family Contact so family can be informed right away.'
       },
       {
-        q: 'How does the Business Custom (₹99) pack work?',
-        a: 'You can pick Temporary Timed QR (set expiry hours for valet, visitors, or events) or Permanent QR for custom gates and business fleets.'
+        q: "Why don't you deliver a physical QR sticker product?",
+        a: 'Physical stickers sent by courier can fade, tear, get damaged in rain or car washes, or get lost — leaving you with no backup. Instead, we give you high-resolution QR sticker files forever, so if a sticker ever gets damaged or lost, you can simply re-print and stick it again without paying twice.'
       }
     ];
 
@@ -1293,6 +1085,7 @@
       document.getElementById('ckCoupon').value = '';
       document.getElementById('couponMsg').innerHTML = '';
       document.getElementById('ckCustomNote').value = '';
+      document.getElementById('ckPhone').value = '';
       document.getElementById('ckBadge').textContent = selectedBundle.badge;
       document.getElementById('ckTitle').textContent = `${selectedBundle.name} (${selectedBundle.quantity} QR)`;
       document.getElementById('ckErr').innerHTML = '';
@@ -1302,11 +1095,11 @@
       document.getElementById('fixedPackSummary').classList.toggle('hide', isCustom);
 
       if (!isCustom) {
-        const isPerm = selectedBundle.qrType === 'permanent';
-        document.getElementById('fixedPackLabel').textContent = isPerm ? 'Permanent QR' : 'Temporary QR';
+        const isMonthly = selectedBundle.billingCycle === 'monthly';
+        document.getElementById('fixedPackLabel').textContent = isMonthly ? 'Monthly Vehicle QR' : 'Lifetime Permanent QR';
         const tagEl = document.getElementById('fixedPackTag');
-        tagEl.textContent = isPerm ? 'Lifetime' : 'Timed';
-        tagEl.className = `tag-pill ${isPerm ? 'tag-life' : 'tag-timed'}`;
+        tagEl.textContent = isMonthly ? '30 Days' : 'Lifetime';
+        tagEl.className = `tag-pill ${isMonthly ? 'tag-timed' : 'tag-life'}`;
       }
 
       document.querySelectorAll('.mode-opt').forEach((b) => b.classList.toggle('sel', b.dataset.qtype === customQrType));
@@ -1319,35 +1112,73 @@
       document.getElementById('checkoutBackdrop').classList.remove('open');
     };
 
+    function renderBundleCard(b) {
+      const isMonthly = b.billingCycle === 'monthly';
+      const btnText = b.customizable
+        ? `Customize — ₹${b.priceInr}`
+        : isMonthly
+          ? `Get Monthly — ₹${b.priceInr}`
+          : `Get Lifetime — ₹${b.priceInr}`;
+
+      return `
+        <article class="bundle-card ${b.highlight ? 'popular' : ''}">
+          <div class="b-top">
+            <span class="pill ${b.highlight ? 'pill-lime' : 'pill-blue'}">${esc(b.billingLabel || b.badge)}</span>
+            <span style="font-size:10.5px;font-weight:700;color:var(--muted);">${b.quantity} QR</span>
+          </div>
+          <h4 class="b-name">${esc(b.billingLabel ? `${b.billingLabel} Plan` : b.name)}</h4>
+          <div class="b-sub">${esc(b.subtitle)}</div>
+          <div class="b-price">₹${b.priceInr} <span>${esc(b.priceSuffix || '')}</span></div>
+          <ul class="b-feats">
+            ${b.features.map((f) => `<li>${esc(f)}</li>`).join('')}
+          </ul>
+          <button type="button" class="btn ${b.highlight ? 'btn-lime' : 'btn-electric'} btn-full" onclick="window._buyBundle('${esc(b.id)}')">
+            ${btnText}
+          </button>
+        </article>`;
+    }
+
     async function loadStore() {
       const res = await fetch('/api/store/bundles');
       const data = await res.json();
       bundles = data.bundles || [];
       paymentMode = data.paymentMode || 'test_checkout';
 
-      document.getElementById('bundleGrid').innerHTML = bundles
-        .map((b) => {
-          const btnText = b.customizable
-            ? `Customize Pack — ₹${b.priceInr}`
-            : `Get ${b.quantity} Sticker${b.quantity > 1 ? 's' : ''} — ₹${b.priceInr}`;
+      const tiers = ['single', 'family', 'fleet'];
+      const rowsHtml = tiers
+        .map((tierKey) => {
+          const pair = bundles.filter((b) => b.tierGroup === tierKey);
+          if (!pair.length) return '';
+          const headTitle = pair[0].tierTitle || pair[0].name;
+          const headSub = pair[0].tierSubtitle || '';
           return `
-          <article class="bundle-card ${b.highlight ? 'popular' : ''}">
-            <div class="b-top">
-              <span class="pill ${b.highlight ? 'pill-lime' : 'pill-blue'}">${esc(b.badge)}</span>
-              <span style="font-size:11px;font-weight:700;color:var(--muted);">${b.quantity} QR</span>
-            </div>
-            <h3 class="b-name">${esc(b.name)}</h3>
-            <div class="b-sub">${esc(b.subtitle)}</div>
-            <div class="b-price">₹${b.priceInr} <span>/ ${b.quantity} sticker${b.quantity > 1 ? 's' : ''}</span></div>
-            <ul class="b-feats">
-              ${b.features.map((f) => `<li>${esc(f)}</li>`).join('')}
-            </ul>
-            <button type="button" class="btn ${b.highlight ? 'btn-lime' : 'btn-electric'} btn-full" onclick="window._buyBundle('${esc(b.id)}')">
-              ${btnText}
-            </button>
-          </article>`;
+            <div class="tier-block">
+              <div class="tier-head">
+                <h3>${esc(headTitle)}</h3>
+                <span>${esc(headSub)}</span>
+              </div>
+              <div class="compare-row">
+                ${pair.map(renderBundleCard).join('')}
+              </div>
+            </div>`;
         })
         .join('');
+
+      const customBundle = bundles.find((b) => b.tierGroup === 'custom');
+      const customHtml = customBundle
+        ? `
+          <div class="tier-block">
+            <div class="tier-head">
+              <h3>${esc(customBundle.tierTitle)}</h3>
+              <span>${esc(customBundle.tierSubtitle)}</span>
+            </div>
+            <div>
+              ${renderBundleCard(customBundle)}
+            </div>
+          </div>`
+        : '';
+
+      document.getElementById('bundleGrid').innerHTML = rowsHtml + customHtml;
     }
 
     window._buyBundle = openCheckout;
@@ -1357,6 +1188,7 @@
       const errEl = document.getElementById('ckErr');
       errEl.innerHTML = '';
       const rawCoupon = document.getElementById('ckCoupon').value.trim();
+      const phone = document.getElementById('ckPhone').value.trim();
       try {
         const res = await fetch('/api/orders/checkout', {
           method: 'POST',
@@ -1365,6 +1197,7 @@
             bundleId: selectedBundle.id,
             customQrType: selectedBundle.customizable ? customQrType : '',
             customNote: selectedBundle.customizable ? document.getElementById('ckCustomNote').value.trim() : '',
+            customerPhone: phone,
             couponCode: appliedCoupon ? appliedCoupon.code : rawCoupon,
           }),
         });

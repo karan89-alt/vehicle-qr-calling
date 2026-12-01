@@ -61,14 +61,14 @@ function verifyAdminSession(token, secret) {
 
 function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
   const store = createStore(dbPath);
-  const passcode = adminPasscode || process.env.ADMIN_PASSCODE || 'admin123';
+  const passcode = adminPasscode || process.env.ADMIN_PASSCODE || 'KARAN@ASWAL';
   const secret = sessionSecret || process.env.SESSION_SECRET || crypto.createHash('sha256').update(passcode).digest('hex');
 
   const app = express();
   app.set('trust proxy', true);
   app.disable('x-powered-by');
   app.use(express.json({ limit: '512kb' }));
-  app.use(express.static(path.join(__dirname, '..', 'public')));
+  app.use(express.static(path.join(__dirname, '..', 'public'), { index: false }));
 
   function isAdminAuthenticated(req) {
     const cookies = parseCookies(req);
@@ -87,7 +87,15 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
     res.json({ ok: true, time: new Date().toISOString() });
   });
 
-  app.get('/', (_req, res) => {
+  app.get('/', (req, res) => {
+    try {
+      const ip = String(req.ip || req.headers['x-forwarded-for'] || 'local');
+      const ua = String(req.headers['user-agent'] || '');
+      const visitorHash = crypto.createHash('sha256').update(`${ip}|${ua}`).digest('hex').slice(0, 16);
+      store.recordVisit(visitorHash);
+    } catch {
+      // ignore visit logging errors
+    }
     res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
   });
 
@@ -438,8 +446,9 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
   app.get('/api/admin/dashboard', requireAdmin, (req, res) => {
     const orders = store.listOrders();
     const qrType = req.query.type ? String(req.query.type) : '';
-    const qrs = store.listQrs({ qrType });
+    const qrs = store.listQrs({ qrType, includeNumbers: true });
     const calls = store.listRecentCalls(40);
+    const visitStats = store.getVisitStats();
     const revenueCents = orders
       .filter((o) => o.payment_status === 'paid')
       .reduce((sum, o) => sum + Number(o.total_cents || 0), 0);
@@ -456,6 +465,8 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
         totalQrs: qrs.length,
         activeQrs: qrs.filter((q) => q.status === 'active').length,
         totalCalls: calls.length,
+        totalVisits: visitStats.totalVisits,
+        uniqueVisitors: visitStats.uniqueVisitors,
       },
       integrations: {
         paymentMode: process.env.STRIPE_SECRET_KEY ? 'stripe_live' : 'test_checkout',

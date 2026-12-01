@@ -89,9 +89,16 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
       called_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS site_visits (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      visitor_hash TEXT NOT NULL,
+      visited_at TEXT NOT NULL
+    );
+
     CREATE INDEX IF NOT EXISTS idx_orders_email ON orders(customer_email, id);
     CREATE INDEX IF NOT EXISTS idx_qr_type_status ON qr_codes(qr_type, status);
     CREATE INDEX IF NOT EXISTS idx_calls_qr ON call_logs(qr_id, id DESC);
+    CREATE INDEX IF NOT EXISTS idx_visits_hash ON site_visits(visitor_hash);
   `);
 
   // Safe migration if upgrading an existing local qr.db that lacks order_id or custom_note
@@ -110,7 +117,6 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
     if (!row) return null;
     let effectiveStatus = row.status;
     if (
-      row.qr_type === 'temporary' &&
       row.status === 'active' &&
       row.expires_at &&
       Date.parse(row.expires_at) <= Date.now()
@@ -269,6 +275,7 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
         ? createQrs({
             qrType: resolvedQrType,
             quantity: bundle.quantity,
+            durationHours: bundle.durationHours || null,
             orderId,
           })
         : [];
@@ -340,7 +347,7 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
     return formatRow(row, true);
   }
 
-  function listQrs({ qrType = '', orderId = '', ids = [] } = {}) {
+  function listQrs({ qrType = '', orderId = '', ids = [], includeNumbers = false } = {}) {
     let sql = `
       SELECT q.*,
         (SELECT COUNT(*) FROM call_logs c WHERE c.qr_id = q.id) AS call_count,
@@ -368,7 +375,7 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
     sql += ' ORDER BY q.created_at DESC';
 
     const rows = db.prepare(sql).all(...params);
-    return rows.map((r) => formatRow(r, false));
+    return rows.map((r) => formatRow(r, includeNumbers));
   }
 
   function activatePermanentQr(id, { vehicleNumber, mobileNumber, altNumber, emergencyNumber }) {
@@ -377,7 +384,12 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
     if (existing.qr_type !== 'permanent') return { ok: false, reason: 'wrong_type' };
     if (existing.status !== 'unclaimed') return { ok: false, reason: 'already_claimed' };
 
-    const now = new Date().toISOString();
+    const nowMs = Date.now();
+    const now = new Date(nowMs).toISOString();
+    const expiresAt = existing.duration_hours
+      ? new Date(nowMs + Number(existing.duration_hours) * 3600 * 1000).toISOString()
+      : null;
+
     const info = db
       .prepare(`
         UPDATE qr_codes
@@ -386,6 +398,7 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
             mobile_number = ?,
             alt_number = ?,
             emergency_number = ?,
+            expires_at = ?,
             activated_at = ?
         WHERE id = ? AND status = 'unclaimed'
       `)
@@ -394,6 +407,7 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
         mobileNumber,
         altNumber || null,
         emergencyNumber || null,
+        expiresAt,
         now,
         id
       );
@@ -502,6 +516,24 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
       .map((r) => ({ ...r }));
   }
 
+  function recordVisit(visitorHash) {
+    const now = new Date().toISOString();
+    db.prepare('INSERT INTO site_visits (visitor_hash, visited_at) VALUES (?, ?)').run(
+      String(visitorHash || 'anon'),
+      now
+    );
+  }
+
+  function getVisitStats() {
+    const row = db
+      .prepare('SELECT COUNT(*) AS totalVisits, COUNT(DISTINCT visitor_hash) AS uniqueVisitors FROM site_visits')
+      .get();
+    return {
+      totalVisits: Number(row?.totalVisits || 0),
+      uniqueVisitors: Number(row?.uniqueVisitors || 0),
+    };
+  }
+
   function close() {
     db.close();
   }
@@ -523,6 +555,8 @@ function createStore(dbPath = path.join(process.cwd(), 'data', 'qr.db')) {
     deleteQr,
     recordCall,
     listRecentCalls,
+    recordVisit,
+    getVisitStats,
     close,
   };
 }
