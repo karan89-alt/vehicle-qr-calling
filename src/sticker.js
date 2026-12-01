@@ -27,7 +27,7 @@ function buildQrPath(modules, offsetX, offsetY, size) {
 function renderStickerSvg(scanUrl, { qrType = 'permanent' } = {}) {
   const qr = QRCode.create(scanUrl, { errorCorrectionLevel: 'M' });
   const qrPath = buildQrPath(qr.modules, 138, 212, 324);
-  const badgeText = qrType === 'temporary' ? 'TEMPORARY PASS · PARK+' : 'NO APP NEEDED · PARK+';
+  const badgeText = qrType === 'temporary' ? 'TEMPORARY PASS · PARKPLUS' : 'NO APP NEEDED · PARKPLUS';
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
   <defs>
@@ -351,7 +351,7 @@ function renderStickerPng(scanUrl, { qrType = 'permanent' } = {}) {
   // Bottom instruction strip
   fillRoundRect(pixels, W, H, 26, 718, 548, 52, 18, 241, 245, 249);
   drawStrokeText(pixels, W, H, 'OPEN CAMERA - SCAN QR - 1-TAP CALL', 300, 738, 8.8, 12, 1.2, 15, 23, 42, true);
-  const footTag = qrType === 'temporary' ? 'TEMPORARY PASS - PARK+' : 'NO APP NEEDED - PARK+';
+  const footTag = qrType === 'temporary' ? 'TEMPORARY PASS - PARKPLUS' : 'NO APP NEEDED - PARKPLUS';
   drawStrokeText(pixels, W, H, footTag, 300, 757, 7.2, 10, 1.0, 100, 116, 139, true);
 
   return encodeRgbaPng(W, H, pixels);
