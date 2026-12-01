@@ -68,6 +68,7 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
   app.set('trust proxy', true);
   app.disable('x-powered-by');
   app.use(express.json({ limit: '512kb' }));
+  app.use(express.static(path.join(__dirname, '..', 'public')));
 
   function isAdminAuthenticated(req) {
     const cookies = parseCookies(req);
