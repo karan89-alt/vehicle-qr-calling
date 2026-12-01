@@ -202,15 +202,11 @@ async function renderOrderHubHtml({ order, qrs, baseUrl }) {
   for (let i = 0; i < qrs.length; i += 1) {
     const q = qrs[i];
     const scanUrl = `${baseUrl}/q/${q.id}`;
-    const svg = renderStickerSvg(scanUrl, {
-      id: q.id,
-      qrType: q.qr_type,
-      vehicleNumber: q.vehicle_number,
-    });
+    const svg = renderStickerSvg(scanUrl, { qrType: q.qr_type });
     stickerCards.push(`
       <div class="sticker-card">
         <div class="sc-top">
-          <span>#${i + 1} · <code>${escapeHtml(q.id)}</code></span>
+          <span>Sticker #${i + 1}</span>
           <span class="pill ${q.qr_type === 'temporary' ? 'pill-lime' : 'pill-blue'}">${escapeHtml(q.qr_type.toUpperCase())}</span>
         </div>
         <div class="qr-box" id="svgWrap-${escapeHtml(q.id)}">${svg}</div>
@@ -305,7 +301,7 @@ document.querySelectorAll('.js-dl-png').forEach((link) => {
     img.onload = () => {
       const canvas = document.createElement('canvas');
       canvas.width = 1200;
-      canvas.height = 1520;
+      canvas.height = 1560;
       const ctx = canvas.getContext('2d');
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -336,17 +332,8 @@ async function renderPrintSheetHtml(qrs, baseUrl) {
   const cards = [];
   for (const q of qrs) {
     const scanUrl = `${baseUrl}/q/${q.id}`;
-    const svg = await QRCode.toString(scanUrl, { type: 'svg', margin: 1, width: 190 });
-    const isTemp = q.qr_type === 'temporary';
-    cards.push(`
-      <div class="sticker ${isTemp ? 'temp' : 'perm'}">
-        <div class="emg-head">EMERGENCY?</div>
-        <div class="qr">${svg}</div>
-        <div class="cta-main">Inform Owner / Family Members</div>
-        <div class="cta-sub">Open camera, scan it, call owner / family member.</div>
-        <div class="meta">${escapeHtml(q.id)}${q.vehicle_number ? ' · ' + escapeHtml(q.vehicle_number) : ''}${isTemp ? ' · TEMP' : ''}</div>
-      </div>
-    `);
+    const svg = renderStickerSvg(scanUrl, { qrType: q.qr_type });
+    cards.push(`<div class="sticker">${svg}</div>`);
   }
 
   return `<!DOCTYPE html>
@@ -357,17 +344,11 @@ async function renderPrintSheetHtml(qrs, baseUrl) {
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,Arial,sans-serif;background:#05070c;color:#f8fafc}
-.bar{position:sticky;top:0;background:#0b0f1a;border-bottom:1px solid rgba(43,89,255,.35);padding:12px 18px;display:flex;justify-content:space-between;align-items:center}
+.bar{position:sticky;top:0;z-index:10;background:#0b0f1a;border-bottom:1px solid rgba(43,89,255,.35);padding:12px 18px;display:flex;justify-content:space-between;align-items:center}
 .bar button{background:#c4ff00;color:#05070c;border:0;border-radius:9px;padding:9px 16px;font-weight:800;cursor:pointer}
 .grid{max-width:960px;margin:18px auto;padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.sticker{background:#fff;color:#05070c;border:2.5px solid #0f172a;border-radius:16px;padding:14px 12px;text-align:center;page-break-inside:avoid}
-.sticker.temp{border-style:dashed;border-color:#05070c}
-.emg-head{color:#dc2626;font-size:22px;font-weight:900;letter-spacing:.6px;margin-bottom:6px;line-height:1.1}
-.qr{width:170px;height:170px;margin:0 auto}
-.qr svg{width:100%;height:100%}
-.cta-main{margin-top:8px;color:#05070c;font-size:13px;font-weight:900;line-height:1.25}
-.cta-sub{margin-top:4px;color:#475569;font-size:9.5px;font-weight:600;line-height:1.3}
-.meta{margin-top:7px;padding-top:5px;border-top:1px solid #e2e8f0;font-size:9.5px;font-family:monospace;color:#64748b}
+.sticker{page-break-inside:avoid}
+.sticker svg{width:100%;height:auto;display:block}
 @media print{body{background:#fff;color:#000}.bar{display:none}.grid{margin:0;padding:6mm;max-width:none}}
 </style>
 </head>
