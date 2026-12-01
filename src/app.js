@@ -141,6 +141,7 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
       customerName = '',
       customerEmail = '',
       customerPhone = '',
+      paymentMethod = '',
     } = req.body || {};
 
     const bundle = getBundleById(bundleId);
@@ -221,15 +222,21 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
       });
     }
 
-    // Test Checkout Mode / Free Coupon (instant paid order + immediate digital print)
+    // Direct UPI / Test Checkout Mode / Free Coupon (instant paid order + immediate digital print)
+    const resolvedProvider = isFree
+      ? 'coupon_free'
+      : paymentMethod === 'upi_direct'
+        ? 'upi_direct'
+        : 'test_checkout';
+
     const { order } = store.createOrderWithQrs({
       bundle,
       qrTypeOverride: resolvedQrType,
       customNote,
       fulfillmentType: 'digital',
       paymentStatus: 'paid',
-      paymentProvider: isFree ? 'coupon_free' : 'test_checkout',
-      paymentRef: isFree ? coupon.code : null,
+      paymentProvider: resolvedProvider,
+      paymentRef: isFree ? coupon.code : resolvedProvider === 'upi_direct' ? '9456161548@ybl' : null,
       customerName: cleanName,
       customerEmail: cleanEmail,
       customerPhone: customerPhone ? normalizePhone(customerPhone) : '',

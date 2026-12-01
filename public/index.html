@@ -608,6 +608,59 @@
       background: rgba(255, 59, 92, 0.15); border: 1px solid rgba(255, 59, 92, 0.45);
       color: #fecdd3; padding: 10px 12px; border-radius: 10px; font-size: 13px; margin-top: 10px;
     }
+
+    /* Step 3: Direct UPI Payment Screen */
+    .upi-box {
+      background: #060911;
+      border: 1px solid rgba(43, 89, 255, 0.32);
+      border-radius: 18px;
+      padding: 16px;
+      text-align: center;
+    }
+    .upi-amt-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: rgba(196, 255, 0, 0.08);
+      border: 1px solid rgba(196, 255, 0, 0.28);
+      border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; text-align: left;
+    }
+    .upi-amt-bar strong { font-size: 22px; color: var(--lime); letter-spacing: -0.02em; }
+    .upi-qr-card {
+      width: 210px; max-width: 100%; margin: 0 auto;
+      background: #ffffff; border-radius: 16px; padding: 10px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+    .upi-qr-card img { width: 100%; height: auto; display: block; border-radius: 8px; }
+    .upi-timer {
+      display: inline-flex; align-items: center; gap: 7px;
+      margin: 12px auto 6px;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      color: var(--amber);
+      padding: 6px 14px; border-radius: 999px;
+      font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums;
+    }
+    .upi-id-row {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      margin: 8px 0 14px; font-size: 12.5px; color: #cbd5e1; flex-wrap: wrap;
+    }
+    .upi-id-pill {
+      background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 4px 10px; border-radius: 8px; font-family: monospace; font-weight: 700; color: #fff;
+    }
+    .upi-apps-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 10px 0 14px;
+    }
+    .upi-app-btn {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 11px 10px; border-radius: 12px;
+      font-size: 13px; font-weight: 800; text-decoration: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06); color: #fff;
+      transition: transform 0.16s, border-color 0.2s, background 0.2s;
+    }
+    .upi-app-btn:hover { transform: translateY(-1px); border-color: var(--lime); background: rgba(196, 255, 0, 0.1); }
+    .upi-dot { width: 9px; height: 9px; border-radius: 999px; flex-shrink: 0; }
+
     .hide { display: none !important; }
 
     /* Responsive Breakpoints */
@@ -972,9 +1025,9 @@
         <label>Mobile Number (Optional — for order reference)</label>
         <input id="ckPhone" type="tel" placeholder="10-digit mobile number" autocomplete="tel" />
 
-        <label>Coupon Code</label>
+        <label>Redeem / Coupon Code (Optional)</label>
         <div class="coupon-row">
-          <input id="ckCoupon" placeholder="Enter coupon code" autocomplete="off" />
+          <input id="ckCoupon" placeholder="Have a redeem code? Enter here" autocomplete="off" />
           <button type="button" id="ckApplyCoupon" class="btn btn-ghost">Apply</button>
         </div>
         <div id="couponMsg" class="coupon-msg"></div>
@@ -985,10 +1038,68 @@
         </div>
 
         <button type="submit" id="ckSubmitBtn" class="btn btn-lime" style="width:100%;margin-top:14px;padding:15px;font-size:15px;">
-          Pay &amp; Download QR
+          Proceed to Pay — ₹199
         </button>
         <div id="ckErr"></div>
       </form>
+
+      <!-- STEP 3: Direct UPI QR + Countdown + 1-Tap UPI Apps -->
+      <div id="upiPayPane" class="step-pane hide">
+        <button type="button" id="backToStep2Btn" class="btn btn-ghost" style="padding:6px 12px;font-size:12px;margin-bottom:12px;">
+          ← Back to Details
+        </button>
+
+        <div class="upi-box">
+          <div class="upi-amt-bar">
+            <div>
+              <div style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;">Pay Directly via UPI</div>
+              <div style="font-size:13px;font-weight:700;color:#fff;">KARAN SINGH</div>
+            </div>
+            <strong id="upiPayAmt">₹199</strong>
+          </div>
+
+          <div class="upi-qr-card">
+            <img src="/images/upi-qr.png" alt="Scan PhonePe UPI QR - 9456161548@ybl" />
+          </div>
+
+          <div class="upi-timer">
+            <span>⏱</span>
+            <span>Pay within <span id="upiCountdown">05:00</span></span>
+          </div>
+
+          <div class="upi-id-row">
+            <span>UPI ID:</span>
+            <span class="upi-id-pill" id="upiIdText">9456161548@ybl</span>
+            <button type="button" id="copyUpiBtn" class="btn btn-ghost" style="padding:4px 10px;font-size:11px;border-radius:8px;">Copy</button>
+          </div>
+
+          <div style="font-size:12px;color:var(--muted);font-weight:700;margin-bottom:4px;">
+            Tap your UPI app to pay directly:
+          </div>
+
+          <div class="upi-apps-grid">
+            <a id="upiPhonePe" class="upi-app-btn" href="#">
+              <span class="upi-dot" style="background:#a855f7;"></span> PhonePe
+            </a>
+            <a id="upiGPay" class="upi-app-btn" href="#">
+              <span class="upi-dot" style="background:#38bdf8;"></span> Google Pay
+            </a>
+            <a id="upiPaytm" class="upi-app-btn" href="#">
+              <span class="upi-dot" style="background:#2563eb;"></span> Paytm
+            </a>
+            <a id="upiAny" class="upi-app-btn" href="#">
+              <span class="upi-dot" style="background:#c4ff00;"></span> Any UPI App
+            </a>
+          </div>
+
+          <div id="upiAppHint" style="font-size:11.5px;color:var(--electric-soft);min-height:16px;margin-bottom:10px;"></div>
+
+          <button type="button" id="upiConfirmBtn" class="btn btn-lime" style="width:100%;padding:14px;font-size:15px;">
+            I Have Paid — Unlock My QR Stickers →
+          </button>
+          <div id="upiErr"></div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1076,10 +1187,37 @@
     let customQrType = 'temporary';
     let paymentMode = 'test_checkout';
     let appliedCoupon = null;
+    let upiTimerId = null;
+
+    function stopUpiTimer() {
+      if (upiTimerId) {
+        clearInterval(upiTimerId);
+        upiTimerId = null;
+      }
+    }
+
+    function startUpiTimer(seconds = 300) {
+      stopUpiTimer();
+      let rem = seconds;
+      const el = document.getElementById('upiCountdown');
+      const renderClock = () => {
+        const mm = String(Math.floor(rem / 60)).padStart(2, '0');
+        const ss = String(rem % 60).padStart(2, '0');
+        el.textContent = `${mm}:${ss}`;
+      };
+      renderClock();
+      upiTimerId = setInterval(() => {
+        rem = Math.max(0, rem - 1);
+        renderClock();
+        if (rem === 0) stopUpiTimer();
+      }, 1000);
+    }
 
     function showModalStep(step) {
       document.getElementById('modalStep1').classList.toggle('hide', step !== 1);
       document.getElementById('checkoutForm').classList.toggle('hide', step !== 2);
+      document.getElementById('upiPayPane').classList.toggle('hide', step !== 3);
+      if (step !== 3) stopUpiTimer();
     }
 
     const fmtInr = (n) => Number(n || 0).toLocaleString('en-IN');
@@ -1090,15 +1228,25 @@
       const priceStr = fmtInr(selectedBundle.priceInr);
       document.getElementById('ckTotal').textContent = isFree ? '₹0 FREE' : `₹${priceStr}`;
       if (isFree) {
-        document.getElementById('ckSubmitBtn').textContent = 'Unlock Stickers Free';
+        document.getElementById('ckSubmitBtn').textContent = 'Unlock Stickers Free →';
       } else {
-        document.getElementById('ckSubmitBtn').textContent =
-          paymentMode === 'stripe' ? `Pay ₹${priceStr} & Download QR` : `Pay & Download QR — ₹${priceStr}`;
+        document.getElementById('ckSubmitBtn').textContent = `Proceed to Pay — ₹${priceStr}`;
       }
     }
 
     document.getElementById('toStep2Btn').onclick = () => showModalStep(2);
     document.getElementById('backToStep1Btn').onclick = () => showModalStep(1);
+    document.getElementById('backToStep2Btn').onclick = () => showModalStep(2);
+
+    document.getElementById('copyUpiBtn').onclick = async () => {
+      try {
+        await navigator.clipboard.writeText('9456161548@ybl');
+        document.getElementById('copyUpiBtn').textContent = 'Copied!';
+        setTimeout(() => { document.getElementById('copyUpiBtn').textContent = 'Copy'; }, 1600);
+      } catch {
+        document.getElementById('copyUpiBtn').textContent = '9456161548@ybl';
+      }
+    };
 
     document.getElementById('ckApplyCoupon').onclick = async () => {
       const code = document.getElementById('ckCoupon').value.trim();
@@ -1170,6 +1318,7 @@
     }
 
     document.getElementById('ckCloseBtn').onclick = () => {
+      stopUpiTimer();
       document.getElementById('checkoutBackdrop').classList.remove('open');
     };
 
@@ -1261,9 +1410,8 @@
 
     window._buyBundle = openCheckout;
 
-    document.getElementById('checkoutForm').onsubmit = async (e) => {
-      e.preventDefault();
-      const errEl = document.getElementById('ckErr');
+    async function submitOrderNow(method, errBoxId) {
+      const errEl = document.getElementById(errBoxId);
       errEl.innerHTML = '';
       const rawCoupon = document.getElementById('ckCoupon').value.trim();
       const phone = document.getElementById('ckPhone').value.trim();
@@ -1277,6 +1425,7 @@
             customNote: selectedBundle.customizable ? document.getElementById('ckCustomNote').value.trim() : '',
             customerPhone: phone,
             couponCode: appliedCoupon ? appliedCoupon.code : rawCoupon,
+            paymentMethod: method,
           }),
         });
         const j = await res.json();
@@ -1289,6 +1438,55 @@
       } catch (err) {
         errEl.innerHTML = `<div class="msg-err">${esc(err.message)}</div>`;
       }
+    }
+
+    function openUpiScreen() {
+      const amt = Number(selectedBundle.priceInr || 0);
+      document.getElementById('upiPayAmt').textContent = `₹${fmtInr(amt)}`;
+      document.getElementById('upiErr').innerHTML = '';
+      document.getElementById('upiAppHint').textContent = '';
+
+      const params = `pa=${encodeURIComponent('9456161548@ybl')}&pn=${encodeURIComponent('KARAN SINGH')}&am=${encodeURIComponent(String(amt))}&cu=INR&tn=${encodeURIComponent('Park+ QR Sticker')}`;
+      document.getElementById('upiPhonePe').href = `phonepe://pay?${params}`;
+      document.getElementById('upiGPay').href = `tez://upi/pay?${params}`;
+      document.getElementById('upiPaytm').href = `paytmmp://pay?${params}`;
+      document.getElementById('upiAny').href = `upi://pay?${params}`;
+
+      document.querySelectorAll('.upi-app-btn').forEach((a) => {
+        a.onclick = () => {
+          document.getElementById('upiAppHint').textContent = 'Opening UPI app... After payment, tap below to unlock your QR stickers.';
+        };
+      });
+
+      showModalStep(3);
+      startUpiTimer(300);
+    }
+
+    document.getElementById('upiConfirmBtn').onclick = () => submitOrderNow('upi_direct', 'upiErr');
+
+    document.getElementById('checkoutForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const rawCoupon = document.getElementById('ckCoupon').value.trim();
+      if (rawCoupon && (!appliedCoupon || appliedCoupon.code !== rawCoupon.toUpperCase())) {
+        try {
+          const r = await fetch('/api/store/validate-coupon', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ couponCode: rawCoupon }),
+          });
+          const j = await r.json();
+          if (j.valid && j.free) {
+            appliedCoupon = { code: rawCoupon.toUpperCase(), free: true, label: j.label };
+          }
+        } catch {
+          // ignore
+        }
+      }
+      if (appliedCoupon && appliedCoupon.free) {
+        await submitOrderNow('coupon_free', 'ckErr');
+        return;
+      }
+      openUpiScreen();
     };
 
     loadStore();
