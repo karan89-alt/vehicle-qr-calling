@@ -102,8 +102,8 @@ function render(){
 
   if(D.status==="expired"){
     root.innerHTML=top+
-      '<div class="hud"><div class="reticle" style="border-color:var(--err)"><span style="color:var(--err);font-weight:900">!</span></div><div><h1>Temporary QR Expired</h1><p class="sub">Validity ended</p></div></div>'+
-      '<div class="box box-err"><b>यह Temporary QR था (समय समाप्त हो चुका है)।</b><br/>अगर आपको Permanent QR चाहिए तो <b>${PERMANENT_CONTACT_NUMBER}</b> पर संपर्क करें।</div>'+
+      '<div class="hud"><div class="reticle" style="border-color:var(--err)"><span style="color:var(--err);font-weight:900">!</span></div><div><h1>'+(isTemp?'Temporary QR Expired':'Plan Expired')+'</h1><p class="sub">Validity ended</p></div></div>'+
+      '<div class="box box-err"><b>इस QR की समय सीमा समाप्त हो चुकी है।</b><br/>अगर आपको Lifetime Permanent QR चाहिए तो <b>${PERMANENT_CONTACT_NUMBER}</b> पर संपर्क करें।</div>'+
       '<a class="btn btn-lime pulse" href="tel:+91${PERMANENT_CONTACT_NUMBER}">Call ${PERMANENT_CONTACT_NUMBER} for Permanent QR</a>';
     return;
   }
@@ -165,7 +165,7 @@ function render(){
   }
 
   const plate=D.vehicleNumber?'<div class="plate">'+esc(D.vehicleNumber)+'</div>':"";
-  const expBox=isTemp&&D.expiresAt?'<div class="timer"><span>VALID UNTIL</span><span>'+esc(new Date(D.expiresAt).toLocaleString())+'</span></div>':"";
+  const expBox=D.expiresAt?'<div class="timer"><span>VALID UNTIL</span><span>'+esc(new Date(D.expiresAt).toLocaleString())+'</span></div>':"";
   root.innerHTML=top+
     '<div class="hud"><div class="reticle">'+qrSvg+'</div><div><h1>'+(isTemp?'Temporary Contact':'Contact Owner')+'</h1><p class="sub">1-tap private dialer</p></div></div>'+
     plate+expBox+
