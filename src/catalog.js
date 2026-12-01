@@ -19,11 +19,11 @@ const BUNDLES = [
     highlight: false,
     features: [
       { text: '1 Active QR Sticker (30 Days)', included: true },
-      { text: 'Limited Service', included: true },
+      { text: '30 Call Every Month', included: true },
       { text: 'Unlimited Service', included: false },
       { text: 'Owner + Alternate + Family Emergency', included: true },
       { text: 'Cover Family Car', included: false },
-      { text: 'Instant PNG, SVG & Print PDF', included: true },
+      { text: 'Instant Download', included: true },
     ],
   },
   {
@@ -46,10 +46,11 @@ const BUNDLES = [
     highlight: false,
     features: [
       { text: '1 Lifetime QR Sticker', included: true },
+      { text: 'Unlimited Call', included: true },
       { text: 'Unlimited Service', included: true },
       { text: 'Owner + Alternate + Family Emergency', included: true },
       { text: 'Cover Family Car', included: false },
-      { text: 'Instant PNG, SVG & Print PDF', included: true },
+      { text: 'Instant Download', included: true },
     ],
   },
   {
@@ -72,11 +73,11 @@ const BUNDLES = [
     highlight: false,
     features: [
       { text: '4 Active QR Stickers (30 Days)', included: true },
-      { text: 'Limited Service', included: true },
+      { text: '120 Call Every Month', included: true },
       { text: 'Unlimited Service', included: false },
       { text: 'Owner + Alternate + Family Emergency', included: true },
       { text: 'Cover Family Car', included: true },
-      { text: 'Instant PNG, SVG & Print PDF', included: true },
+      { text: 'Instant Download', included: true },
     ],
   },
   {
@@ -99,10 +100,11 @@ const BUNDLES = [
     highlight: true,
     features: [
       { text: '4 Lifetime QR Stickers (₹100 each)', included: true },
+      { text: 'Unlimited Call', included: true },
       { text: 'Unlimited Service', included: true },
       { text: 'Owner + Alternate + Family Emergency', included: true },
       { text: 'Cover Family Car', included: true },
-      { text: 'Instant PNG, SVG & Print PDF', included: true },
+      { text: 'Instant Download', included: true },
     ],
   },
   {
@@ -125,11 +127,11 @@ const BUNDLES = [
     highlight: false,
     features: [
       { text: '10 Active QR Stickers (30 Days)', included: true },
-      { text: 'Limited Service', included: true },
+      { text: '400 Call Every Month', included: true },
       { text: 'Unlimited Service', included: false },
       { text: 'Owner + Alternate + Family Emergency', included: true },
       { text: 'Cover Family Car', included: true },
-      { text: 'Instant PNG, SVG & Print PDF', included: true },
+      { text: 'Instant Download', included: true },
     ],
   },
   {
@@ -152,10 +154,11 @@ const BUNDLES = [
     highlight: true,
     features: [
       { text: '10 Lifetime QR Stickers', included: true },
+      { text: 'Unlimited Call', included: true },
       { text: 'Unlimited Service', included: true },
       { text: 'Owner + Alternate + Family Emergency', included: true },
       { text: 'Cover Family Car', included: true },
-      { text: 'Instant PNG, SVG & Print PDF', included: true },
+      { text: 'Instant Download', included: true },
     ],
   },
   {
@@ -178,10 +181,11 @@ const BUNDLES = [
     highlight: false,
     features: [
       { text: '4 Custom QRs (Timed or Lifetime)', included: true },
+      { text: 'Unlimited Call', included: true },
       { text: 'Unlimited Service', included: true },
       { text: 'Owner + Alternate + Family Emergency', included: true },
       { text: 'Cover Family Car', included: true },
-      { text: 'Instant PNG, SVG & Print PDF', included: true },
+      { text: 'Instant Download', included: true },
     ],
   },
 ];
