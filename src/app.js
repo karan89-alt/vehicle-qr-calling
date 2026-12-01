@@ -6,6 +6,7 @@ const { BUNDLES, getBundleById, validateCoupon } = require('./catalog');
 const { createStore } = require('./db');
 const { submitToPrintOnDemand } = require('./pod');
 const { isValidPhone, normalizePhone } = require('./phone');
+const { renderStickerSvg, renderStickerPng } = require('./sticker');
 const { renderScanPageHtml, renderOrderHubHtml, renderPrintSheetHtml } = require('./views');
 
 const ADMIN_COOKIE = 'vqr_store_admin';
@@ -335,15 +336,19 @@ function createApp({ dbPath, adminPasscode, sessionSecret } = {}) {
     const format = req.query.format === 'svg' ? 'svg' : 'png';
 
     if (format === 'svg') {
-      const svg = await QRCode.toString(scanUrl, { type: 'svg', margin: 1, width: 360 });
-      res.setHeader('Content-Type', 'image/svg+xml');
-      res.setHeader('Content-Disposition', `attachment; filename="qr-${qr.id}.svg"`);
+      const svg = renderStickerSvg(scanUrl, {
+        id: qr.id,
+        qrType: qr.qr_type,
+        vehicleNumber: qr.vehicle_number,
+      });
+      res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="sticker-${qr.id}.svg"`);
       return res.send(svg);
     }
 
-    const buf = await QRCode.toBuffer(scanUrl, { margin: 1, width: 600 });
+    const buf = renderStickerPng(scanUrl, { id: qr.id, qrType: qr.qr_type });
     res.setHeader('Content-Type', 'image/png');
-    res.setHeader('Content-Disposition', `attachment; filename="qr-${qr.id}.png"`);
+    res.setHeader('Content-Disposition', `attachment; filename="sticker-${qr.id}.png"`);
     return res.send(buf);
   });
 

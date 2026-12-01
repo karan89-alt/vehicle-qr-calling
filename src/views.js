@@ -1,4 +1,5 @@
 const QRCode = require('qrcode');
+const { renderStickerSvg } = require('./sticker');
 
 const PERMANENT_CONTACT_NUMBER = '9084718407';
 
@@ -201,16 +202,20 @@ async function renderOrderHubHtml({ order, qrs, baseUrl }) {
   for (let i = 0; i < qrs.length; i += 1) {
     const q = qrs[i];
     const scanUrl = `${baseUrl}/q/${q.id}`;
-    const svg = await QRCode.toString(scanUrl, { type: 'svg', margin: 1, width: 170 });
+    const svg = renderStickerSvg(scanUrl, {
+      id: q.id,
+      qrType: q.qr_type,
+      vehicleNumber: q.vehicle_number,
+    });
     stickerCards.push(`
       <div class="sticker-card">
         <div class="sc-top">
           <span>#${i + 1} · <code>${escapeHtml(q.id)}</code></span>
           <span class="pill ${q.qr_type === 'temporary' ? 'pill-lime' : 'pill-blue'}">${escapeHtml(q.qr_type.toUpperCase())}</span>
         </div>
-        <div class="qr-box">${svg}</div>
+        <div class="qr-box" id="svgWrap-${escapeHtml(q.id)}">${svg}</div>
         <div class="sc-actions">
-          <a class="btn btn-lime btn-sm" href="/api/qrs/${encodeURIComponent(q.id)}/download?format=png" download="sticker-${escapeHtml(q.id)}.png">Download PNG</a>
+          <a class="btn btn-lime btn-sm js-dl-png" data-qrid="${escapeHtml(q.id)}" href="/api/qrs/${encodeURIComponent(q.id)}/download?format=png" download="sticker-${escapeHtml(q.id)}.png">Download PNG</a>
           <a class="btn btn-blue btn-sm" href="/api/qrs/${encodeURIComponent(q.id)}/download?format=svg" download="sticker-${escapeHtml(q.id)}.svg">SVG</a>
           <a class="btn btn-ghost btn-sm" href="/q/${encodeURIComponent(q.id)}" target="_blank">Claim / Scan</a>
         </div>
@@ -245,8 +250,8 @@ body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;bac
 .stickers{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
 .sticker-card{background:#090d18;border:1px solid rgba(43,89,255,.25);border-radius:16px;padding:14px;text-align:center}
 .sc-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:10px}
-.qr-box{width:170px;height:170px;margin:0 auto 12px;background:#fff;padding:6px;border-radius:12px}
-.qr-box svg{width:100%;height:100%}
+.qr-box{width:220px;margin:0 auto 12px;border-radius:14px;overflow:hidden}
+.qr-box svg{width:100%;height:auto;display:block}
 .sc-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 .btn{border:0;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:800;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 .btn-sm{padding:6px 10px;font-size:12px;border-radius:8px}
@@ -286,6 +291,43 @@ body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;bac
 
   <div class="stickers">${stickerCards.join('')}</div>
 </div>
+<script>
+document.querySelectorAll('.js-dl-png').forEach((link) => {
+  link.addEventListener('click', (e) => {
+    const id = link.dataset.qrid;
+    const svgEl = document.querySelector('#svgWrap-' + id + ' svg');
+    if (!svgEl) return;
+    e.preventDefault();
+    const xml = new XMLSerializer().serializeToString(svgEl);
+    const blob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1200;
+      canvas.height = 1520;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      canvas.toBlob((pngBlob) => {
+        if (!pngBlob) { window.location.href = link.href; return; }
+        const dlUrl = URL.createObjectURL(pngBlob);
+        const a = document.createElement('a');
+        a.href = dlUrl;
+        a.download = 'sticker-' + id + '.png';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(dlUrl), 1000);
+      }, 'image/png');
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); window.location.href = link.href; };
+    img.src = url;
+  });
+});
+</script>
 </body>
 </html>`;
 }
@@ -298,13 +340,11 @@ async function renderPrintSheetHtml(qrs, baseUrl) {
     const isTemp = q.qr_type === 'temporary';
     cards.push(`
       <div class="sticker ${isTemp ? 'temp' : 'perm'}">
-        <div class="head">
-          <span>VEHICLE QR</span>
-          <span class="badge">${isTemp ? 'TEMPORARY QR' : 'PERMANENT QR'}</span>
-        </div>
+        <div class="emg-head">EMERGENCY?</div>
         <div class="qr">${svg}</div>
-        <div class="cta">SCAN TO CALL ${isTemp ? 'CONTACT' : 'OWNER'}</div>
-        <div class="meta">${escapeHtml(q.id)}${q.vehicle_number ? ' · ' + escapeHtml(q.vehicle_number) : ''}</div>
+        <div class="cta-main">Inform Owner / Family Members</div>
+        <div class="cta-sub">Open camera, scan it, call owner / family member.</div>
+        <div class="meta">${escapeHtml(q.id)}${q.vehicle_number ? ' · ' + escapeHtml(q.vehicle_number) : ''}${isTemp ? ' · TEMP' : ''}</div>
       </div>
     `);
   }
@@ -320,15 +360,14 @@ body{margin:0;font-family:system-ui,Arial,sans-serif;background:#05070c;color:#f
 .bar{position:sticky;top:0;background:#0b0f1a;border-bottom:1px solid rgba(43,89,255,.35);padding:12px 18px;display:flex;justify-content:space-between;align-items:center}
 .bar button{background:#c4ff00;color:#05070c;border:0;border-radius:9px;padding:9px 16px;font-weight:800;cursor:pointer}
 .grid{max-width:960px;margin:18px auto;padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.sticker{background:#fff;color:#05070c;border:2.5px solid #2b59ff;border-radius:16px;padding:12px;text-align:center;page-break-inside:avoid}
+.sticker{background:#fff;color:#05070c;border:2.5px solid #0f172a;border-radius:16px;padding:14px 12px;text-align:center;page-break-inside:avoid}
 .sticker.temp{border-style:dashed;border-color:#05070c}
-.head{display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:900;margin-bottom:6px}
-.badge{background:#2b59ff;color:#fff;padding:2px 8px;border-radius:999px}
-.sticker.temp .badge{background:#c4ff00;color:#05070c}
+.emg-head{color:#dc2626;font-size:22px;font-weight:900;letter-spacing:.6px;margin-bottom:6px;line-height:1.1}
 .qr{width:170px;height:170px;margin:0 auto}
 .qr svg{width:100%;height:100%}
-.cta{margin-top:6px;background:#05070c;color:#c4ff00;font-size:11px;font-weight:900;padding:5px;border-radius:7px;letter-spacing:.4px}
-.meta{margin-top:6px;font-size:10px;font-family:monospace;color:#334155}
+.cta-main{margin-top:8px;color:#05070c;font-size:13px;font-weight:900;line-height:1.25}
+.cta-sub{margin-top:4px;color:#475569;font-size:9.5px;font-weight:600;line-height:1.3}
+.meta{margin-top:7px;padding-top:5px;border-top:1px solid #e2e8f0;font-size:9.5px;font-family:monospace;color:#64748b}
 @media print{body{background:#fff;color:#000}.bar{display:none}.grid{margin:0;padding:6mm;max-width:none}}
 </style>
 </head>
