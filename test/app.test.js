@@ -42,7 +42,7 @@ test('Airy Storefront: Scan. Call. Inform., Hidden Coupon API, Zero-Form Checkou
   assert.equal(coupData.valid, true);
   assert.equal(coupData.free, true);
 
-  // 3. Zero-Form Checkout (no name/email required) -> ₹499 4-Sticker Pack
+  // 3. Zero-Form Checkout (no name/email required) -> ₹399 4-Sticker Pack
   const ck4 = await fetch(`${baseUrl}/api/orders/checkout`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -55,7 +55,7 @@ test('Airy Storefront: Scan. Call. Inform., Hidden Coupon API, Zero-Form Checkou
   const hubRes = await fetch(`${baseUrl}${order4.orderUrl}`);
   assert.equal(hubRes.status, 200);
   const hubHtml = await hubRes.text();
-  assert.ok(hubHtml.includes('₹499'));
+  assert.ok(hubHtml.includes('₹399'));
 
   const mintedQrs = app.locals.store.listQrs({ orderId: order4.orderId });
   assert.equal(mintedQrs.length, 4);

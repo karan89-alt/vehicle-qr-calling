@@ -427,7 +427,10 @@
       display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; color: #cbd5e1;
     }
     .b-feats li { display: flex; align-items: flex-start; gap: 8px; line-height: 1.35; }
-    .b-feats li::before { content: '✓'; color: var(--lime); font-weight: 800; font-size: 13px; flex-shrink: 0; }
+    .feat-mark { font-weight: 900; font-size: 13px; flex-shrink: 0; width: 14px; text-align: center; }
+    .feat-yes { color: var(--lime); }
+    .feat-no { color: var(--danger-soft); }
+    .feat-off { color: #64748b; text-decoration: line-through; opacity: 0.78; }
 
     /* Buttons */
     .btn {
@@ -1350,7 +1353,10 @@
           <div class="b-sub">${esc(b.subtitle)}</div>
           <div class="b-price">₹${priceStr} <span>${esc(b.priceSuffix || '')}</span></div>
           <ul class="b-feats">
-            ${b.features.map((f) => `<li>${esc(f)}</li>`).join('')}
+            ${b.features.map((f) => {
+              const obj = typeof f === 'string' ? { text: f, included: true } : f;
+              return `<li><span class="feat-mark ${obj.included ? 'feat-yes' : 'feat-no'}">${obj.included ? '✓' : '✕'}</span><span class="${obj.included ? '' : 'feat-off'}">${esc(obj.text)}</span></li>`;
+            }).join('')}
           </ul>
           <button type="button" class="btn ${b.highlight ? 'btn-lime' : 'btn-electric'} btn-full" onclick="window._buyBundle('${esc(b.id)}')">
             ${btnText}
