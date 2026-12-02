@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ParkPulse Store Admin — Orders, POD &amp; QR Vault</title>
+  <title>AROHA Store Admin — Orders, POD &amp; QR Vault</title>
   <style>
     :root {
       --void: #05070c;
@@ -90,7 +90,7 @@
 <body>
   <div class="bg-grid"></div>
   <header class="topbar">
-    <div><strong>ParkPulse Store Admin</strong></div>
+    <div><strong>AROHA Store Admin</strong></div>
     <div class="row">
       <a class="btn btn-ghost btn-sm" href="/" target="_blank">View Public Store</a>
       <button id="logoutBtn" class="btn btn-ghost btn-sm hide">Logout</button>
@@ -237,7 +237,7 @@
       noteEl.innerHTML = notices.join(' &nbsp;•&nbsp; ');
 
       const pendingCount = d.stats.pendingOrders || 0;
-      document.title = (pendingCount > 0 ? `(${pendingCount}) ` : '') + 'ParkPulse Store Admin';
+      document.title = (pendingCount > 0 ? `(${pendingCount}) ` : '') + 'AROHA Store Admin';
 
       document.getElementById('statsGrid').innerHTML = `
         <div class="stat"><div class="k">Pending Approval</div><div class="v" style="color:${pendingCount ? '#fbbf24' : 'var(--muted)'};">${pendingCount}</div></div>
@@ -255,7 +255,7 @@
       if (pendingOrders.length) {
         document.getElementById('pendingTable').innerHTML = `<table><thead><tr><th>Order</th><th>Customer Mobile</th><th>Pack &amp; Amount</th><th>Ref / Source</th><th>Approve / Reject</th></tr></thead><tbody>
           ${pendingOrders.map((o) => {
-            const wa = waLink(o.customer_phone, `Hi! Your ParkPlus order ${o.id} (₹${(o.total_cents / 100).toFixed(0)}) is verified and unlocked!`);
+            const wa = waLink(o.customer_phone, `Hi! Your AROHA order ${o.id} (₹${(o.total_cents / 100).toFixed(0)}) is verified and unlocked!`);
             return `<tr>
               <td><code><b>${esc(o.id)}</b></code><br/><small style="color:var(--muted);">${esc(new Date(o.created_at).toLocaleString())}</small></td>
               <td>

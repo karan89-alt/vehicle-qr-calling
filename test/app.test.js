@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createApp } = require('../src/app');
 
-test('ParkPlus MVP: Hidden Secrets, UPI Phone Verification, Admin Approval, Funnel Analytics & QR Calling', async (t) => {
+test('AROHA MVP: Hidden Secrets, UPI Phone Verification, Admin Approval, Funnel Analytics & QR Calling', async (t) => {
   const app = createApp({
     dbPath: ':memory:',
     adminPasscode: 'testpass99',
@@ -31,8 +31,10 @@ test('ParkPlus MVP: Hidden Secrets, UPI Phone Verification, Admin Approval, Funn
   assert.ok(homeHtml.includes('Google Pay'));
   assert.ok(homeHtml.includes('Paytm'));
   assert.ok(homeHtml.includes('Inform.'));
-  assert.ok(homeHtml.includes('Two moments where a human connection changes everything'));
-  assert.ok(homeHtml.includes('A Human Touch In Wrong Parking'));
+  assert.ok(homeHtml.includes('TWO IMPORTANT WAYS TO CONNECT.'));
+  assert.ok(homeHtml.includes('01 — A BETTER WAY TO HANDLE PARKING'));
+  assert.ok(homeHtml.includes('02 — FOR THE PEOPLE WAITING AT HOME'));
+  assert.ok(homeHtml.includes('WE SHARE THE SAME ROADS.'));
 
   // 2. Server-side coupon validation (no hardcoded old secret works)
   const oldCoup = await fetch(`${baseUrl}/api/store/validate-coupon`, {

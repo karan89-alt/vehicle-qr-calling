@@ -247,7 +247,7 @@ function createApp({ dbPath, adminPasscode, sessionSecret, freeCoupons } = {}) {
     const cleanName = String(customerName || '').trim() || 'Instant Buyer';
     const rawEmail = String(customerEmail || '').trim();
     const hasRealEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail);
-    const cleanEmail = hasRealEmail ? rawEmail : 'instant@parkplus.qr';
+    const cleanEmail = hasRealEmail ? rawEmail : 'instant@aroha.qr';
 
     if (customerPhone && !isValidPhone(customerPhone)) {
       return res.status(400).json({ error: 'Please enter a valid 10-digit mobile number' });

@@ -1,4 +1,4 @@
-# ParkPlus — Vehicle QR Calling System (MVP)
+# AROHA — Vehicle QR Calling System (MVP)
 
 Digital Vehicle QR Stickers with instant PNG/SVG/A4 Print Downloads, manual UPI approval workflow, and Instagram/funnel click analytics.
 

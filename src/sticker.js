@@ -19,74 +19,71 @@ function buildQrPath(modules, offsetX, offsetY, size) {
 }
 
 /**
- * Designed Park+ Windshield Sticker SVG (NO QR ID printed on sticker):
- * Warm emotional styling matching the ParkPlus human-care identity:
- * - Top: "NEED TO REACH US?" + "ACCIDENT? CALL FAMILY · WRONG PARKING? CALL KINDLY"
- * - Center: QR code with protective forest-sage viewfinder brackets
- * - Bottom: Two separate boxes: "Call Owner" (Wrong Parking · Kind Help) & "Call Family" (If Accident / Emergency)
+ * Designed AROHA Windshield Sticker SVG (NO QR ID printed on sticker):
+ * Brand palette: Deep Navy (#142B3B), Warm Cream (#F6F3EC), Care Teal (#347D75), Soft Coral (#C87967)
  */
 function renderStickerSvg(scanUrl, { qrType = 'permanent' } = {}) {
   const qr = QRCode.create(scanUrl, { errorCorrectionLevel: 'M' });
   const qrPath = buildQrPath(qr.modules, 138, 212, 324);
-  const badgeText = qrType === 'temporary' ? 'TEMPORARY CARE PASS · PARKPLUS' : 'NO APP NEEDED · PLEASE BE KIND · PARKPLUS';
+  const badgeText = qrType === 'temporary' ? 'TEMPORARY PASS · AROHA' : 'NO APP NEEDED · AROHA';
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
   <defs>
-    <linearGradient id="alertWarm" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#d44d35"/>
-      <stop offset="100%" stop-color="#b43420"/>
+    <linearGradient id="navyTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#142b3b"/>
+      <stop offset="100%" stop-color="#1b394e"/>
     </linearGradient>
     <linearGradient id="ownerBox" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#1f6b55"/>
-      <stop offset="100%" stop-color="#15493a"/>
+      <stop offset="0%" stop-color="#347d75"/>
+      <stop offset="100%" stop-color="#28645d"/>
     </linearGradient>
     <linearGradient id="familyBox" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#c2412d"/>
-      <stop offset="100%" stop-color="#962a19"/>
+      <stop offset="0%" stop-color="#c87967"/>
+      <stop offset="100%" stop-color="#ae6150"/>
     </linearGradient>
   </defs>
 
-  <!-- Warm Linen Die-Cut Sticker Card -->
-  <rect x="10" y="10" width="580" height="780" rx="40" fill="#fbf7f0" stroke="#1a222d" stroke-width="6"/>
+  <!-- Warm Cream Die-Cut Sticker Card -->
+  <rect x="10" y="10" width="580" height="780" rx="40" fill="#f6f3ec" stroke="#142b3b" stroke-width="6"/>
 
-  <!-- Top Warm Terracotta Care Header -->
-  <rect x="26" y="26" width="548" height="140" rx="28" fill="url(#alertWarm)"/>
+  <!-- Top Deep Navy Brand Header -->
+  <rect x="26" y="26" width="548" height="140" rx="28" fill="url(#navyTop)"/>
   <g transform="translate(56, 48)">
-    <path d="M22 39 C22 39 5 27 5 15 C5 9.5 9.5 5 15 5 C18.5 5 21 7 22 9.5 C23 7 25.5 5 29 5 C34.5 5 39 9.5 39 15 C39 27 22 39 22 39 Z" fill="none" stroke="#fff7ed" stroke-width="3.6" stroke-linejoin="round"/>
+    <path d="M22 39 C22 39 5 27 5 15 C5 9.5 9.5 5 15 5 C18.5 5 21 7 22 9.5 C23 7 25.5 5 29 5 C34.5 5 39 9.5 39 15 C39 27 22 39 22 39 Z" fill="none" stroke="#d5a968" stroke-width="3.6" stroke-linejoin="round"/>
   </g>
   <text x="328" y="92" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="38" font-weight="900" letter-spacing="0.8" fill="#ffffff">SCAN TO REACH</text>
-  <rect x="42" y="114" width="516" height="36" rx="18" fill="rgba(26,34,45,0.28)"/>
-  <text x="300" y="137" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="14" font-weight="800" letter-spacing="0.4" fill="#fff7ed">ACCIDENT: CALL FAMILY · WRONG PARKING: CALL POLITELY</text>
+  <rect x="42" y="114" width="516" height="36" rx="18" fill="rgba(255,255,255,0.12)"/>
+  <text x="300" y="137" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="14" font-weight="800" letter-spacing="0.4" fill="#f6f3ec">PARKING ISSUE · OR REACH FAMILY IN EMERGENCY</text>
 
-  <!-- Forest-Sage Camera Viewfinder Frame Around QR -->
-  <g stroke="#1b5e4b" stroke-width="7" stroke-linecap="round" fill="none">
+  <!-- Care Teal Camera Viewfinder Frame Around QR -->
+  <g stroke="#347d75" stroke-width="7" stroke-linecap="round" fill="none">
     <path d="M108 232 V194 H146"/>
     <path d="M454 194 H492 V232"/>
     <path d="M108 516 V554 H146"/>
     <path d="M454 554 H492 V516"/>
   </g>
   <rect x="122" y="198" width="356" height="356" rx="18" fill="#ffffff"/>
-  <path d="${qrPath}" fill="#1a222d"/>
+  <path d="${qrPath}" fill="#142b3b"/>
 
-  <!-- Two Separate Action Boxes: Call Owner (Human Touch) | Call Family (Accident / Waiting Home) -->
+  <!-- Two Separate Action Boxes: Call Owner (Care Teal) | Call Family (Soft Coral) -->
   <!-- Box 1: Call Owner -->
   <rect x="26" y="576" width="264" height="128" rx="22" fill="url(#ownerBox)"/>
-  <circle cx="158" cy="614" r="21" fill="#fef3c7"/>
-  <path d="M164.8 621.5c-1.4 1.4-3.8 1.3-6.7-.2-2.7-1.4-5.7-4.3-7-7-1.4-2.9-1.6-5.3-.2-6.7l1.7-1.7c.6-.6 1.4-.5 1.9.2l2 2.6c.4.6.3 1.3-.2 1.8l-1 1c.9 1.6 2.2 3 3.8 3.8l1-1c.5-.5 1.2-.6 1.8-.2l2.6 2c.6.5.7 1.4.2 1.9l-1.9 1.8z" fill="#15493a"/>
+  <circle cx="158" cy="614" r="21" fill="#f6f3ec"/>
+  <path d="M164.8 621.5c-1.4 1.4-3.8 1.3-6.7-.2-2.7-1.4-5.7-4.3-7-7-1.4-2.9-1.6-5.3-.2-6.7l1.7-1.7c.6-.6 1.4-.5 1.9.2l2 2.6c.4.6.3 1.3-.2 1.8l-1 1c.9 1.6 2.2 3 3.8 3.8l1-1c.5-.5 1.2-.6 1.8-.2l2.6 2c.6.5.7 1.4.2 1.9l-1.9 1.8z" fill="#28645d"/>
   <text x="158" y="662" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="22" font-weight="900" fill="#ffffff">Call Owner</text>
-  <text x="158" y="686" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#fde68a">Wrong Parking · Kind Help</text>
+  <text x="158" y="686" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#e6f4f2">Parking · Blocked Way</text>
 
   <!-- Box 2: Call Family -->
   <rect x="310" y="576" width="264" height="128" rx="22" fill="url(#familyBox)"/>
-  <circle cx="442" cy="614" r="21" fill="#fff7ed"/>
-  <path d="M448.8 621.5c-1.4 1.4-3.8 1.3-6.7-.2-2.7-1.4-5.7-4.3-7-7-1.4-2.9-1.6-5.3-.2-6.7l1.7-1.7c.6-.6 1.4-.5 1.9.2l2 2.6c.4.6.3 1.3-.2 1.8l-1 1c.9 1.6 2.2 3 3.8 3.8l1-1c.5-.5 1.2-.6 1.8-.2l2.6 2c.6.5.7 1.4.2 1.9l-1.9 1.8z" fill="#962a19"/>
+  <circle cx="442" cy="614" r="21" fill="#ffffff"/>
+  <path d="M448.8 621.5c-1.4 1.4-3.8 1.3-6.7-.2-2.7-1.4-5.7-4.3-7-7-1.4-2.9-1.6-5.3-.2-6.7l1.7-1.7c.6-.6 1.4-.5 1.9.2l2 2.6c.4.6.3 1.3-.2 1.8l-1 1c.9 1.6 2.2 3 3.8 3.8l1-1c.5-.5 1.2-.6 1.8-.2l2.6 2c.6.5.7 1.4.2 1.9l-1.9 1.8z" fill="#ae6150"/>
   <text x="442" y="662" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="22" font-weight="900" fill="#ffffff">Call Family</text>
-  <text x="442" y="686" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="13" font-weight="800" fill="#ffedd5">If Accident · Emergency</text>
+  <text x="442" y="686" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="13" font-weight="800" fill="#fef4f1">In Case of Accident</text>
 
   <!-- Bottom Instruction Strip (Zero QR ID) -->
-  <rect x="26" y="718" width="548" height="52" rx="18" fill="#efe7da"/>
-  <text x="300" y="741" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="13.5" font-weight="800" fill="#1a222d">Open Camera · Scan QR · Someone at Home Cares</text>
-  <text x="300" y="759" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="11" font-weight="800" letter-spacing="0.8" fill="#5a554e">${badgeText}</text>
+  <rect x="26" y="718" width="548" height="52" rx="18" fill="#eae4d7"/>
+  <text x="300" y="741" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="13.5" font-weight="800" fill="#142b3b">Open Camera · Scan QR · Tap to Call</text>
+  <text x="300" y="759" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="11" font-weight="800" letter-spacing="0.8" fill="#52606d">${badgeText}</text>
 </svg>`;
 }
 
@@ -279,35 +276,35 @@ function drawStrokeText(pixels, W, H, text, x, y, charW, charH, strokeR, r, g, b
 
 /**
  * Pure-Node anti-aliased PNG sticker renderer (NO QR ID printed on sticker).
- * Matches the warm emotional SVG sticker palette.
+ * Matches the Deep Navy, Warm Cream, Care Teal, Muted Gold, and Soft Coral SVG sticker.
  */
 function renderStickerPng(scanUrl, { qrType = 'permanent' } = {}) {
   const W = 600;
   const H = 800;
   const pixels = Buffer.alloc(W * H * 4, 255);
 
-  // Warm linen card with deep slate frame
-  fillRoundRect(pixels, W, H, 10, 10, 580, 780, 38, 26, 34, 45);
-  fillRoundRect(pixels, W, H, 16, 16, 568, 768, 33, 251, 247, 240);
+  // Warm Cream card (#F6F3EC) with Deep Navy frame (#142B3B)
+  fillRoundRect(pixels, W, H, 10, 10, 580, 780, 38, 20, 43, 59);
+  fillRoundRect(pixels, W, H, 16, 16, 568, 768, 33, 246, 243, 236);
 
-  // Top warm terracotta care header
-  fillRoundRect(pixels, W, H, 26, 26, 548, 140, 26, 194, 65, 45);
-  fillRoundRect(pixels, W, H, 42, 114, 516, 36, 18, 126, 39, 25);
+  // Top Deep Navy header (#142B3B) with Muted Gold heart (#D5A968)
+  fillRoundRect(pixels, W, H, 26, 26, 548, 140, 26, 20, 43, 59);
+  fillRoundRect(pixels, W, H, 42, 114, 516, 36, 18, 30, 61, 83);
 
-  // Warm heart emblem
-  drawCapsuleLine(pixels, W, H, 76, 86, 61, 69, 2.3, 255, 247, 237);
-  drawCapsuleLine(pixels, W, H, 61, 69, 67, 57, 2.3, 255, 247, 237);
-  drawCapsuleLine(pixels, W, H, 67, 57, 76, 64, 2.3, 255, 247, 237);
-  drawCapsuleLine(pixels, W, H, 76, 64, 85, 57, 2.3, 255, 247, 237);
-  drawCapsuleLine(pixels, W, H, 85, 57, 91, 69, 2.3, 255, 247, 237);
-  drawCapsuleLine(pixels, W, H, 91, 69, 76, 86, 2.3, 255, 247, 237);
+  // Muted Gold heart emblem
+  drawCapsuleLine(pixels, W, H, 76, 86, 61, 69, 2.3, 213, 169, 104);
+  drawCapsuleLine(pixels, W, H, 61, 69, 67, 57, 2.3, 213, 169, 104);
+  drawCapsuleLine(pixels, W, H, 67, 57, 76, 64, 2.3, 213, 169, 104);
+  drawCapsuleLine(pixels, W, H, 76, 64, 85, 57, 2.3, 213, 169, 104);
+  drawCapsuleLine(pixels, W, H, 85, 57, 91, 69, 2.3, 213, 169, 104);
+  drawCapsuleLine(pixels, W, H, 91, 69, 76, 86, 2.3, 213, 169, 104);
 
   drawStrokeText(pixels, W, H, 'SCAN TO REACH', 326, 74, 22, 36, 3.4, 255, 255, 255, true);
-  drawStrokeText(pixels, W, H, 'ACCIDENT: CALL FAMILY - PARKING: KIND CALL', 300, 132, 7.8, 12.5, 1.1, 255, 247, 237, true);
+  drawStrokeText(pixels, W, H, 'PARKING ISSUE - OR CALL FAMILY IN ACCIDENT', 300, 132, 7.6, 12.5, 1.1, 246, 243, 236, true);
 
-  // Crisp white QR backing + protective forest-sage camera viewfinder brackets
+  // Crisp white QR backing + Care Teal camera viewfinder brackets (#347D75)
   fillRoundRect(pixels, W, H, 122, 198, 356, 356, 18, 255, 255, 255);
-  const bColor = [27, 94, 75];
+  const bColor = [52, 125, 117];
   drawCapsuleLine(pixels, W, H, 108, 232, 108, 194, 3.5, ...bColor);
   drawCapsuleLine(pixels, W, H, 108, 194, 146, 194, 3.5, ...bColor);
   drawCapsuleLine(pixels, W, H, 454, 194, 492, 194, 3.5, ...bColor);
@@ -317,7 +314,7 @@ function renderStickerPng(scanUrl, { qrType = 'permanent' } = {}) {
   drawCapsuleLine(pixels, W, H, 454, 554, 492, 554, 3.5, ...bColor);
   drawCapsuleLine(pixels, W, H, 492, 554, 492, 516, 3.5, ...bColor);
 
-  // Dark slate QR matrix
+  // Deep Navy QR matrix
   const qr = QRCode.create(scanUrl, { errorCorrectionLevel: 'M' });
   const count = qr.modules.size;
   const qrSize = 324;
@@ -329,32 +326,32 @@ function renderStickerPng(scanUrl, { qrType = 'permanent' } = {}) {
   for (let row = 0; row < count; row += 1) {
     for (let col = 0; col < count; col += 1) {
       if (qr.modules.get(row, col)) {
-        fillRect(pixels, W, H, qrOffsetX + col * cell, qrOffsetY + row * cell, cell, cell, 26, 34, 45);
+        fillRect(pixels, W, H, qrOffsetX + col * cell, qrOffsetY + row * cell, cell, cell, 20, 43, 59);
       }
     }
   }
 
-  // Box 1: Call Owner (Warm Forest-Sage)
-  fillRoundRect(pixels, W, H, 26, 576, 264, 128, 22, 27, 94, 75);
-  fillRoundRect(pixels, W, H, 137, 593, 42, 42, 21, 254, 243, 199);
-  drawCapsuleLine(pixels, W, H, 149, 606, 152, 616, 2.2, 21, 73, 58);
-  drawCapsuleLine(pixels, W, H, 152, 616, 164, 622, 2.2, 21, 73, 58);
+  // Box 1: Call Owner (Care Teal #347D75)
+  fillRoundRect(pixels, W, H, 26, 576, 264, 128, 22, 52, 125, 117);
+  fillRoundRect(pixels, W, H, 137, 593, 42, 42, 21, 246, 243, 236);
+  drawCapsuleLine(pixels, W, H, 149, 606, 152, 616, 2.2, 40, 100, 93);
+  drawCapsuleLine(pixels, W, H, 152, 616, 164, 622, 2.2, 40, 100, 93);
   drawStrokeText(pixels, W, H, 'CALL OWNER', 158, 658, 13, 19, 1.9, 255, 255, 255, true);
-  drawStrokeText(pixels, W, H, 'PARKING - KIND HELP', 158, 684, 8.2, 12, 1.1, 253, 230, 138, true);
+  drawStrokeText(pixels, W, H, 'PARKING - BLOCKED WAY', 158, 684, 7.6, 11.5, 1.05, 230, 244, 242, true);
 
-  // Box 2: Call Family (Warm Terracotta)
-  fillRoundRect(pixels, W, H, 310, 576, 264, 128, 22, 178, 56, 36);
-  fillRoundRect(pixels, W, H, 421, 593, 42, 42, 21, 255, 247, 237);
-  drawCapsuleLine(pixels, W, H, 433, 606, 436, 616, 2.2, 150, 42, 25);
-  drawCapsuleLine(pixels, W, H, 436, 616, 448, 622, 2.2, 150, 42, 25);
+  // Box 2: Call Family (Soft Coral #C87967)
+  fillRoundRect(pixels, W, H, 310, 576, 264, 128, 22, 200, 121, 103);
+  fillRoundRect(pixels, W, H, 421, 593, 42, 42, 21, 255, 255, 255);
+  drawCapsuleLine(pixels, W, H, 433, 606, 436, 616, 2.2, 174, 97, 80);
+  drawCapsuleLine(pixels, W, H, 436, 616, 448, 622, 2.2, 174, 97, 80);
   drawStrokeText(pixels, W, H, 'CALL FAMILY', 442, 658, 13, 19, 1.9, 255, 255, 255, true);
-  drawStrokeText(pixels, W, H, 'IF ACCIDENT', 442, 684, 9.2, 13, 1.2, 255, 237, 213, true);
+  drawStrokeText(pixels, W, H, 'IF ACCIDENT', 442, 684, 9.2, 13, 1.2, 254, 244, 241, true);
 
-  // Bottom warm parchment instruction strip
-  fillRoundRect(pixels, W, H, 26, 718, 548, 52, 18, 239, 231, 218);
-  drawStrokeText(pixels, W, H, 'OPEN CAMERA - SCAN - 1-TAP KIND CALL', 300, 738, 8.4, 12, 1.2, 26, 34, 45, true);
-  const footTag = qrType === 'temporary' ? 'TEMPORARY CARE PASS - PARKPLUS' : 'NO APP NEEDED - KINDNESS - PARKPLUS';
-  drawStrokeText(pixels, W, H, footTag, 300, 757, 7.2, 10, 1.0, 90, 85, 78, true);
+  // Bottom warm stone instruction strip
+  fillRoundRect(pixels, W, H, 26, 718, 548, 52, 18, 234, 228, 215);
+  drawStrokeText(pixels, W, H, 'OPEN CAMERA - SCAN - TAP TO CALL', 300, 738, 8.8, 12, 1.2, 20, 43, 59, true);
+  const footTag = qrType === 'temporary' ? 'TEMPORARY PASS - AROHA' : 'NO APP NEEDED - AROHA';
+  drawStrokeText(pixels, W, H, footTag, 300, 757, 7.4, 10, 1.0, 82, 96, 109, true);
 
   return encodeRgbaPng(W, H, pixels);
 }
