@@ -20,74 +20,73 @@ function buildQrPath(modules, offsetX, offsetY, size) {
 
 /**
  * Designed Park+ Windshield Sticker SVG (NO QR ID printed on sticker):
- * - Top: "EMERGENCY???" + "SCAN IF: ACCIDENT · NO PARKING · BLOCKED GATE ???"
- * - Center: QR code with camera reticle brackets
- * - Bottom: Two separate boxes: "Call to Owner" & "Call to Family (If Emergency)"
+ * Warm emotional styling matching the ParkPlus human-care identity:
+ * - Top: "NEED TO REACH US?" + "ACCIDENT? CALL FAMILY · WRONG PARKING? CALL KINDLY"
+ * - Center: QR code with protective forest-sage viewfinder brackets
+ * - Bottom: Two separate boxes: "Call Owner" (Wrong Parking · Kind Help) & "Call Family" (If Accident / Emergency)
  */
 function renderStickerSvg(scanUrl, { qrType = 'permanent' } = {}) {
   const qr = QRCode.create(scanUrl, { errorCorrectionLevel: 'M' });
   const qrPath = buildQrPath(qr.modules, 138, 212, 324);
-  const badgeText = qrType === 'temporary' ? 'TEMPORARY PASS · PARKPLUS' : 'NO APP NEEDED · PARKPLUS';
+  const badgeText = qrType === 'temporary' ? 'TEMPORARY CARE PASS · PARKPLUS' : 'NO APP NEEDED · PLEASE BE KIND · PARKPLUS';
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
   <defs>
-    <linearGradient id="alertRed" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#ef4444"/>
-      <stop offset="100%" stop-color="#b91c1c"/>
+    <linearGradient id="alertWarm" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#d44d35"/>
+      <stop offset="100%" stop-color="#b43420"/>
     </linearGradient>
     <linearGradient id="ownerBox" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0f172a"/>
-      <stop offset="100%" stop-color="#05070c"/>
+      <stop offset="0%" stop-color="#1f6b55"/>
+      <stop offset="100%" stop-color="#15493a"/>
     </linearGradient>
     <linearGradient id="familyBox" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#991b1b"/>
-      <stop offset="100%" stop-color="#7f1d1d"/>
+      <stop offset="0%" stop-color="#c2412d"/>
+      <stop offset="100%" stop-color="#962a19"/>
     </linearGradient>
   </defs>
 
-  <!-- Crisp White Die-Cut Sticker Card -->
-  <rect x="10" y="10" width="580" height="780" rx="40" fill="#ffffff" stroke="#0f172a" stroke-width="6"/>
+  <!-- Warm Linen Die-Cut Sticker Card -->
+  <rect x="10" y="10" width="580" height="780" rx="40" fill="#fbf7f0" stroke="#1a222d" stroke-width="6"/>
 
-  <!-- Top Crimson Alert Header -->
-  <rect x="26" y="26" width="548" height="140" rx="28" fill="url(#alertRed)"/>
-  <g transform="translate(64, 48)">
-    <path d="M22 4 L42 38 L2 38 Z" fill="none" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"/>
-    <line x1="22" y1="16" x2="22" y2="26" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
-    <circle cx="22" cy="32" r="2.3" fill="#ffffff"/>
+  <!-- Top Warm Terracotta Care Header -->
+  <rect x="26" y="26" width="548" height="140" rx="28" fill="url(#alertWarm)"/>
+  <g transform="translate(56, 48)">
+    <path d="M22 39 C22 39 5 27 5 15 C5 9.5 9.5 5 15 5 C18.5 5 21 7 22 9.5 C23 7 25.5 5 29 5 C34.5 5 39 9.5 39 15 C39 27 22 39 22 39 Z" fill="none" stroke="#fff7ed" stroke-width="3.6" stroke-linejoin="round"/>
   </g>
-  <text x="328" y="96" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="48" font-weight="900" letter-spacing="1.2" fill="#ffffff">EMERGENCY???</text>
-  <rect x="44" y="114" width="512" height="36" rx="18" fill="rgba(5,7,12,0.3)"/>
-  <text x="300" y="137" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="14.5" font-weight="800" letter-spacing="0.5" fill="#fef2f2">SCAN IF: ACCIDENT · NO PARKING · BLOCKED GATE ???</text>
+  <text x="328" y="92" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="38" font-weight="900" letter-spacing="0.8" fill="#ffffff">SCAN TO REACH</text>
+  <rect x="42" y="114" width="516" height="36" rx="18" fill="rgba(26,34,45,0.28)"/>
+  <text x="300" y="137" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="14" font-weight="800" letter-spacing="0.4" fill="#fff7ed">ACCIDENT: CALL FAMILY · WRONG PARKING: CALL POLITELY</text>
 
-  <!-- Camera Viewfinder Frame Around QR -->
-  <g stroke="#2563eb" stroke-width="7" stroke-linecap="round" fill="none">
+  <!-- Forest-Sage Camera Viewfinder Frame Around QR -->
+  <g stroke="#1b5e4b" stroke-width="7" stroke-linecap="round" fill="none">
     <path d="M108 232 V194 H146"/>
     <path d="M454 194 H492 V232"/>
     <path d="M108 516 V554 H146"/>
     <path d="M454 554 H492 V516"/>
   </g>
-  <rect x="122" y="198" width="356" height="356" rx="16" fill="#ffffff"/>
-  <path d="${qrPath}" fill="#05070c"/>
+  <rect x="122" y="198" width="356" height="356" rx="18" fill="#ffffff"/>
+  <path d="${qrPath}" fill="#1a222d"/>
 
-  <!-- Two Separate Action Boxes: Call to Owner | Call to Family (If Emergency) -->
-  <!-- Box 1: Call to Owner -->
+  <!-- Two Separate Action Boxes: Call Owner (Human Touch) | Call Family (Accident / Waiting Home) -->
+  <!-- Box 1: Call Owner -->
   <rect x="26" y="576" width="264" height="128" rx="22" fill="url(#ownerBox)"/>
-  <circle cx="158" cy="614" r="21" fill="#c4ff00"/>
-  <path d="M164.8 621.5c-1.4 1.4-3.8 1.3-6.7-.2-2.7-1.4-5.7-4.3-7-7-1.4-2.9-1.6-5.3-.2-6.7l1.7-1.7c.6-.6 1.4-.5 1.9.2l2 2.6c.4.6.3 1.3-.2 1.8l-1 1c.9 1.6 2.2 3 3.8 3.8l1-1c.5-.5 1.2-.6 1.8-.2l2.6 2c.6.5.7 1.4.2 1.9l-1.9 1.8z" fill="#05070c"/>
-  <text x="158" y="662" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="22" font-weight="900" fill="#ffffff">Call to Owner</text>
-  <text x="158" y="686" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#93c5fd">Parking · Blocked Gate</text>
+  <circle cx="158" cy="614" r="21" fill="#fef3c7"/>
+  <path d="M164.8 621.5c-1.4 1.4-3.8 1.3-6.7-.2-2.7-1.4-5.7-4.3-7-7-1.4-2.9-1.6-5.3-.2-6.7l1.7-1.7c.6-.6 1.4-.5 1.9.2l2 2.6c.4.6.3 1.3-.2 1.8l-1 1c.9 1.6 2.2 3 3.8 3.8l1-1c.5-.5 1.2-.6 1.8-.2l2.6 2c.6.5.7 1.4.2 1.9l-1.9 1.8z" fill="#15493a"/>
+  <text x="158" y="662" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="22" font-weight="900" fill="#ffffff">Call Owner</text>
+  <text x="158" y="686" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#fde68a">Wrong Parking · Kind Help</text>
 
-  <!-- Box 2: Call to Family (If Emergency) -->
+  <!-- Box 2: Call Family -->
   <rect x="310" y="576" width="264" height="128" rx="22" fill="url(#familyBox)"/>
-  <circle cx="442" cy="614" r="21" fill="#ffffff"/>
-  <path d="M448.8 621.5c-1.4 1.4-3.8 1.3-6.7-.2-2.7-1.4-5.7-4.3-7-7-1.4-2.9-1.6-5.3-.2-6.7l1.7-1.7c.6-.6 1.4-.5 1.9.2l2 2.6c.4.6.3 1.3-.2 1.8l-1 1c.9 1.6 2.2 3 3.8 3.8l1-1c.5-.5 1.2-.6 1.8-.2l2.6 2c.6.5.7 1.4.2 1.9l-1.9 1.8z" fill="#b91c1c"/>
-  <text x="442" y="662" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="22" font-weight="900" fill="#ffffff">Call to Family</text>
-  <text x="442" y="686" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="13" font-weight="800" fill="#fde68a">If Emergency</text>
+  <circle cx="442" cy="614" r="21" fill="#fff7ed"/>
+  <path d="M448.8 621.5c-1.4 1.4-3.8 1.3-6.7-.2-2.7-1.4-5.7-4.3-7-7-1.4-2.9-1.6-5.3-.2-6.7l1.7-1.7c.6-.6 1.4-.5 1.9.2l2 2.6c.4.6.3 1.3-.2 1.8l-1 1c.9 1.6 2.2 3 3.8 3.8l1-1c.5-.5 1.2-.6 1.8-.2l2.6 2c.6.5.7 1.4.2 1.9l-1.9 1.8z" fill="#962a19"/>
+  <text x="442" y="662" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="22" font-weight="900" fill="#ffffff">Call Family</text>
+  <text x="442" y="686" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="13" font-weight="800" fill="#ffedd5">If Accident · Emergency</text>
 
   <!-- Bottom Instruction Strip (Zero QR ID) -->
-  <rect x="26" y="718" width="548" height="52" rx="18" fill="#f1f5f9"/>
-  <text x="300" y="741" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="13.5" font-weight="800" fill="#0f172a">Open Phone Camera · Scan QR · 1-Tap Private Call</text>
-  <text x="300" y="759" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="11" font-weight="800" letter-spacing="0.8" fill="#64748b">${badgeText}</text>
+  <rect x="26" y="718" width="548" height="52" rx="18" fill="#efe7da"/>
+  <text x="300" y="741" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="13.5" font-weight="800" fill="#1a222d">Open Camera · Scan QR · Someone at Home Cares</text>
+  <text x="300" y="759" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="11" font-weight="800" letter-spacing="0.8" fill="#5a554e">${badgeText}</text>
 </svg>`;
 }
 
@@ -280,32 +279,35 @@ function drawStrokeText(pixels, W, H, text, x, y, charW, charH, strokeR, r, g, b
 
 /**
  * Pure-Node anti-aliased PNG sticker renderer (NO QR ID printed on sticker).
+ * Matches the warm emotional SVG sticker palette.
  */
 function renderStickerPng(scanUrl, { qrType = 'permanent' } = {}) {
   const W = 600;
   const H = 800;
   const pixels = Buffer.alloc(W * H * 4, 255);
 
-  // White card with dark navy frame
-  fillRoundRect(pixels, W, H, 10, 10, 580, 780, 38, 15, 23, 42);
-  fillRoundRect(pixels, W, H, 16, 16, 568, 768, 33, 255, 255, 255);
+  // Warm linen card with deep slate frame
+  fillRoundRect(pixels, W, H, 10, 10, 580, 780, 38, 26, 34, 45);
+  fillRoundRect(pixels, W, H, 16, 16, 568, 768, 33, 251, 247, 240);
 
-  // Top crimson alert header
-  fillRoundRect(pixels, W, H, 26, 26, 548, 140, 26, 220, 38, 38);
-  fillRoundRect(pixels, W, H, 42, 114, 516, 36, 18, 130, 16, 22);
+  // Top warm terracotta care header
+  fillRoundRect(pixels, W, H, 26, 26, 548, 140, 26, 194, 65, 45);
+  fillRoundRect(pixels, W, H, 42, 114, 516, 36, 18, 126, 39, 25);
 
-  // Hazard triangle icon
-  drawCapsuleLine(pixels, W, H, 76, 54, 96, 88, 2.2, 255, 255, 255);
-  drawCapsuleLine(pixels, W, H, 96, 88, 56, 88, 2.2, 255, 255, 255);
-  drawCapsuleLine(pixels, W, H, 56, 88, 76, 54, 2.2, 255, 255, 255);
-  drawCapsuleLine(pixels, W, H, 76, 66, 76, 77, 2.0, 255, 255, 255);
-  drawCapsuleLine(pixels, W, H, 76, 82, 76, 83, 2.0, 255, 255, 255);
+  // Warm heart emblem
+  drawCapsuleLine(pixels, W, H, 76, 86, 61, 69, 2.3, 255, 247, 237);
+  drawCapsuleLine(pixels, W, H, 61, 69, 67, 57, 2.3, 255, 247, 237);
+  drawCapsuleLine(pixels, W, H, 67, 57, 76, 64, 2.3, 255, 247, 237);
+  drawCapsuleLine(pixels, W, H, 76, 64, 85, 57, 2.3, 255, 247, 237);
+  drawCapsuleLine(pixels, W, H, 85, 57, 91, 69, 2.3, 255, 247, 237);
+  drawCapsuleLine(pixels, W, H, 91, 69, 76, 86, 2.3, 255, 247, 237);
 
-  drawStrokeText(pixels, W, H, 'EMERGENCY???', 326, 74, 26, 42, 3.8, 255, 255, 255, true);
-  drawStrokeText(pixels, W, H, 'SCAN IF: ACCIDENT - NO PARKING - BLOCKED GATE ???', 300, 132, 7.8, 13, 1.1, 254, 242, 242, true);
+  drawStrokeText(pixels, W, H, 'SCAN TO REACH', 326, 74, 22, 36, 3.4, 255, 255, 255, true);
+  drawStrokeText(pixels, W, H, 'ACCIDENT: CALL FAMILY - PARKING: KIND CALL', 300, 132, 7.8, 12.5, 1.1, 255, 247, 237, true);
 
-  // Blue camera viewfinder brackets
-  const bColor = [37, 99, 235];
+  // Crisp white QR backing + protective forest-sage camera viewfinder brackets
+  fillRoundRect(pixels, W, H, 122, 198, 356, 356, 18, 255, 255, 255);
+  const bColor = [27, 94, 75];
   drawCapsuleLine(pixels, W, H, 108, 232, 108, 194, 3.5, ...bColor);
   drawCapsuleLine(pixels, W, H, 108, 194, 146, 194, 3.5, ...bColor);
   drawCapsuleLine(pixels, W, H, 454, 194, 492, 194, 3.5, ...bColor);
@@ -315,7 +317,7 @@ function renderStickerPng(scanUrl, { qrType = 'permanent' } = {}) {
   drawCapsuleLine(pixels, W, H, 454, 554, 492, 554, 3.5, ...bColor);
   drawCapsuleLine(pixels, W, H, 492, 554, 492, 516, 3.5, ...bColor);
 
-  // QR matrix
+  // Dark slate QR matrix
   const qr = QRCode.create(scanUrl, { errorCorrectionLevel: 'M' });
   const count = qr.modules.size;
   const qrSize = 324;
@@ -327,32 +329,32 @@ function renderStickerPng(scanUrl, { qrType = 'permanent' } = {}) {
   for (let row = 0; row < count; row += 1) {
     for (let col = 0; col < count; col += 1) {
       if (qr.modules.get(row, col)) {
-        fillRect(pixels, W, H, qrOffsetX + col * cell, qrOffsetY + row * cell, cell, cell, 5, 7, 12);
+        fillRect(pixels, W, H, qrOffsetX + col * cell, qrOffsetY + row * cell, cell, cell, 26, 34, 45);
       }
     }
   }
 
-  // Box 1: Call to Owner
-  fillRoundRect(pixels, W, H, 26, 576, 264, 128, 22, 11, 16, 32);
-  fillRoundRect(pixels, W, H, 137, 593, 42, 42, 21, 196, 255, 0);
-  drawCapsuleLine(pixels, W, H, 149, 606, 152, 616, 2.2, 5, 7, 12);
-  drawCapsuleLine(pixels, W, H, 152, 616, 164, 622, 2.2, 5, 7, 12);
-  drawStrokeText(pixels, W, H, 'CALL TO OWNER', 158, 658, 12.5, 19, 1.9, 255, 255, 255, true);
-  drawStrokeText(pixels, W, H, 'PARKING - GATE', 158, 684, 8.5, 12, 1.1, 147, 197, 253, true);
+  // Box 1: Call Owner (Warm Forest-Sage)
+  fillRoundRect(pixels, W, H, 26, 576, 264, 128, 22, 27, 94, 75);
+  fillRoundRect(pixels, W, H, 137, 593, 42, 42, 21, 254, 243, 199);
+  drawCapsuleLine(pixels, W, H, 149, 606, 152, 616, 2.2, 21, 73, 58);
+  drawCapsuleLine(pixels, W, H, 152, 616, 164, 622, 2.2, 21, 73, 58);
+  drawStrokeText(pixels, W, H, 'CALL OWNER', 158, 658, 13, 19, 1.9, 255, 255, 255, true);
+  drawStrokeText(pixels, W, H, 'PARKING - KIND HELP', 158, 684, 8.2, 12, 1.1, 253, 230, 138, true);
 
-  // Box 2: Call to Family (If Emergency)
-  fillRoundRect(pixels, W, H, 310, 576, 264, 128, 22, 145, 24, 24);
-  fillRoundRect(pixels, W, H, 421, 593, 42, 42, 21, 255, 255, 255);
-  drawCapsuleLine(pixels, W, H, 433, 606, 436, 616, 2.2, 185, 28, 28);
-  drawCapsuleLine(pixels, W, H, 436, 616, 448, 622, 2.2, 185, 28, 28);
-  drawStrokeText(pixels, W, H, 'CALL TO FAMILY', 442, 658, 12.5, 19, 1.9, 255, 255, 255, true);
-  drawStrokeText(pixels, W, H, 'IF EMERGENCY', 442, 684, 9.2, 13, 1.2, 253, 230, 138, true);
+  // Box 2: Call Family (Warm Terracotta)
+  fillRoundRect(pixels, W, H, 310, 576, 264, 128, 22, 178, 56, 36);
+  fillRoundRect(pixels, W, H, 421, 593, 42, 42, 21, 255, 247, 237);
+  drawCapsuleLine(pixels, W, H, 433, 606, 436, 616, 2.2, 150, 42, 25);
+  drawCapsuleLine(pixels, W, H, 436, 616, 448, 622, 2.2, 150, 42, 25);
+  drawStrokeText(pixels, W, H, 'CALL FAMILY', 442, 658, 13, 19, 1.9, 255, 255, 255, true);
+  drawStrokeText(pixels, W, H, 'IF ACCIDENT', 442, 684, 9.2, 13, 1.2, 255, 237, 213, true);
 
-  // Bottom instruction strip
-  fillRoundRect(pixels, W, H, 26, 718, 548, 52, 18, 241, 245, 249);
-  drawStrokeText(pixels, W, H, 'OPEN CAMERA - SCAN QR - 1-TAP CALL', 300, 738, 8.8, 12, 1.2, 15, 23, 42, true);
-  const footTag = qrType === 'temporary' ? 'TEMPORARY PASS - PARKPLUS' : 'NO APP NEEDED - PARKPLUS';
-  drawStrokeText(pixels, W, H, footTag, 300, 757, 7.2, 10, 1.0, 100, 116, 139, true);
+  // Bottom warm parchment instruction strip
+  fillRoundRect(pixels, W, H, 26, 718, 548, 52, 18, 239, 231, 218);
+  drawStrokeText(pixels, W, H, 'OPEN CAMERA - SCAN - 1-TAP KIND CALL', 300, 738, 8.4, 12, 1.2, 26, 34, 45, true);
+  const footTag = qrType === 'temporary' ? 'TEMPORARY CARE PASS - PARKPLUS' : 'NO APP NEEDED - KINDNESS - PARKPLUS';
+  drawStrokeText(pixels, W, H, footTag, 300, 757, 7.2, 10, 1.0, 90, 85, 78, true);
 
   return encodeRgbaPng(W, H, pixels);
 }

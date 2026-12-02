@@ -31,6 +31,8 @@ test('ParkPlus MVP: Hidden Secrets, UPI Phone Verification, Admin Approval, Funn
   assert.ok(homeHtml.includes('Google Pay'));
   assert.ok(homeHtml.includes('Paytm'));
   assert.ok(homeHtml.includes('Inform.'));
+  assert.ok(homeHtml.includes('Two moments where a human connection changes everything'));
+  assert.ok(homeHtml.includes('A Human Touch In Wrong Parking'));
 
   // 2. Server-side coupon validation (no hardcoded old secret works)
   const oldCoup = await fetch(`${baseUrl}/api/store/validate-coupon`, {
@@ -158,6 +160,17 @@ test('ParkPlus MVP: Hidden Secrets, UPI Phone Verification, Admin Approval, Funn
   });
   assert.equal(callRes.status, 200);
   assert.equal((await callRes.json()).dialUri, 'tel:+919876500002');
+
+  const scanHtml = await (await fetch(`${baseUrl}/q/${permId}`)).text();
+  assert.ok(scanHtml.includes('Call Owner Politely'));
+  assert.ok(scanHtml.includes('Call Waiting Family Now'));
+
+  const pngDl = await fetch(`${baseUrl}/api/qrs/${permId}/download?format=png`);
+  assert.equal(pngDl.status, 200);
+  assert.equal(pngDl.headers.get('content-type'), 'image/png');
+  const svgDl = await fetch(`${baseUrl}/api/qrs/${permId}/download?format=svg`);
+  assert.equal(svgDl.status, 200);
+  assert.ok((await svgDl.text()).includes('Call Family'));
 
   // 7. Reject Order Flow
   const ckRej = await fetch(`${baseUrl}/api/orders/checkout`, {
