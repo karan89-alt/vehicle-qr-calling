@@ -18,7 +18,8 @@ Digital Vehicle QR Stickers with instant PNG/SVG/A4 Print Downloads, manual UPI 
 
 ## Optional Variables
 
+- `FREE_ACCESS_MODE` — Temporarily defaults to `true` so anyone can download QR stickers without payment. Set to `false` to re-enable UPI / Stripe payment requirement.
 - `PUBLIC_BASE_URL` — Explicit public domain embedded inside QR stickers.
-- `STRIPE_SECRET_KEY` — Enable Stripe Checkout instead of manual UPI approval.
+- `STRIPE_SECRET_KEY` — Enable Stripe Checkout instead of manual UPI approval (when `FREE_ACCESS_MODE=false`).
 - `SUPPORT_PHONE` — Support phone number shown on expired QR / pending order screens (defaults to `9084718407`).
 - `UPI_ID` & `UPI_NAME` — UPI VPA and payee display name for payment deep links.

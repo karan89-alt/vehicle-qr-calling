@@ -1385,6 +1385,34 @@
       margin-top: 10px;
     }
 
+    .free-access-banner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      text-align: center;
+      background: var(--teal-soft);
+      border: 1px solid rgba(52, 125, 117, 0.3);
+      color: var(--teal-dark);
+      border-radius: 16px;
+      padding: 13px 18px;
+      margin-bottom: 24px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .free-access-badge {
+      background: var(--teal);
+      color: var(--white);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
     .ck-stepper {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -1394,6 +1422,9 @@
       border-radius: 14px;
       background: var(--cream);
       border: 1px solid var(--border);
+    }
+    .ck-stepper.is-free {
+      grid-template-columns: repeat(2, 1fr);
     }
     .ck-step-pill {
       display: flex;
@@ -1937,8 +1968,8 @@
                     <span>4 QRs</span>
                   </div>
                   <div class="mini-pack-name">4-Sticker Family Pack</div>
-                  <div class="mini-pack-price">₹399 <span style="font-size:9px;color:var(--muted);font-weight:600;">one-time</span></div>
-                  <div class="mini-pack-btn">Choose Pack →</div>
+                  <div class="mini-pack-price" id="step1MiniPrice">₹399 <span style="font-size:9px;color:var(--muted);font-weight:600;">one-time</span></div>
+                  <div class="mini-pack-btn" id="step1MiniBtn">Choose Pack →</div>
                 </div>
               </div>
             </div>
@@ -1969,7 +2000,7 @@
             <div class="step-body">
               <div class="step-num-label">03 — DOWNLOAD &amp; PRINT</div>
               <h3>Print your files</h3>
-              <p>Download your QR files after payment verification and print them at home or at a local print shop.</p>
+              <p id="step3PrintDesc">Download your QR files after payment verification and print them at home or at a local print shop.</p>
             </div>
           </article>
 
@@ -2063,9 +2094,14 @@
             <div class="mockup-info">
               <span class="mockup-tag">Digital Download · PNG / SVG / A4 Print</span>
               <h3>Print Anytime, Keep Backups</h3>
-              <p>Once your order is approved, download PNG, SVG, and a ready-to-print A4 sheet right away. Print at home or any neighborhood shop—and reprint anytime if a sticker wears out.</p>
+              <p id="mockupPrintDesc">Once your order is approved, download PNG, SVG, and a ready-to-print A4 sheet right away. Print at home or any neighborhood shop—and reprint anytime if a sticker wears out.</p>
             </div>
           </div>
+        </div>
+
+        <div id="freeAccessBanner" class="free-access-banner hide" role="status">
+          <span class="free-access-badge">Limited-Time Free Access</span>
+          <span>Payment is paused for now — pick any pack below to download your QR stickers immediately for free.</span>
         </div>
 
         <div class="tier-stack" id="bundleGrid"></div>
@@ -2144,9 +2180,9 @@
         <button id="ckCloseBtn" type="button" class="btn btn-ghost" style="padding:7px 11px;font-size:12px;" aria-label="Close">✕ Close</button>
       </div>
 
-      <div class="ck-stepper" aria-label="Checkout progress">
+      <div id="ckStepper" class="ck-stepper" aria-label="Checkout progress">
         <div class="ck-step-pill active" id="stepInd1"><span class="sn">1</span><span>Guide</span></div>
-        <div class="ck-step-pill" id="stepInd2"><span class="sn">2</span><span>Details</span></div>
+        <div class="ck-step-pill" id="stepInd2"><span class="sn">2</span><span id="stepInd2Label">Details</span></div>
         <div class="ck-step-pill" id="stepInd3"><span class="sn">3</span><span>UPI Pay</span></div>
         <div class="ck-step-pill" id="stepInd4"><span class="sn">4</span><span>Verify</span></div>
       </div>
@@ -2161,8 +2197,8 @@
           <div class="act-card">
             <div class="act-num">1</div>
             <div>
-              <strong>Buy &amp; Download Sticker</strong>
-              <span>Get instant PNG, SVG or A4 print sheet after payment verification.</span>
+              <strong id="step1ActionTitle">Buy &amp; Download Sticker</strong>
+              <span id="step1ActionDesc">Get instant PNG, SVG or A4 print sheet after payment verification.</span>
             </div>
           </div>
           <div class="act-card">
@@ -2195,8 +2231,8 @@
         </button>
 
         <div class="pay-head">
-          <h3>Order Summary &amp; Checkout</h3>
-          <p>Digital PNG, SVG &amp; A4 print sheet unlocked after verification.</p>
+          <h3 id="checkoutHeadTitle">Order Summary &amp; Checkout</h3>
+          <p id="checkoutSubhead">Digital PNG, SVG &amp; A4 print sheet unlocked after verification.</p>
         </div>
 
         <div id="fixedPackSummary" class="pack-readonly-bar">
@@ -2223,15 +2259,17 @@
         <label for="ckPhone">Mobile Number (Optional — for order reference)</label>
         <input id="ckPhone" type="tel" placeholder="10-digit mobile number" autocomplete="tel" />
 
-        <label for="ckCoupon">Redeem / Coupon Code (Optional)</label>
-        <div class="coupon-row">
-          <input id="ckCoupon" placeholder="Have a redeem code? Enter here" autocomplete="off" />
-          <button type="button" id="ckApplyCoupon" class="btn btn-ghost">Apply</button>
+        <div id="couponFieldWrap">
+          <label for="ckCoupon">Redeem / Coupon Code (Optional)</label>
+          <div class="coupon-row">
+            <input id="ckCoupon" placeholder="Have a redeem code? Enter here" autocomplete="off" />
+            <button type="button" id="ckApplyCoupon" class="btn btn-ghost">Apply</button>
+          </div>
+          <div id="couponMsg" class="coupon-msg"></div>
         </div>
-        <div id="couponMsg" class="coupon-msg"></div>
 
         <div class="pay-total-row">
-          <span>Payable Amount</span>
+          <span id="payTotalLabel">Payable Amount</span>
           <strong id="ckTotal">₹199</strong>
         </div>
 
@@ -2240,7 +2278,7 @@
         </button>
         <div id="ckErr"></div>
 
-        <div class="pay-trust-strip">
+        <div id="payTrustStrip" class="pay-trust-strip">
           <span>Secured UPI Checkout</span>
           <div class="pay-mini-logos">
             <span class="pay-mini-badge"><span style="color:#6d28d9;font-weight:900;">पे</span> PhonePe</span>
@@ -2526,10 +2564,90 @@
     let selectedBundle = null;
     let customQrType = 'temporary';
     let paymentMode = 'upi_manual';
+    let freeAccessMode = false;
     let storeUpiId = '9456161548@ybl';
     let storeUpiName = 'KARAN SINGH';
     let appliedCoupon = null;
     let upiTimerId = null;
+
+    function applyPaymentModeUi(isFreeMode) {
+      freeAccessMode = Boolean(isFreeMode);
+      const banner = document.getElementById('freeAccessBanner');
+      if (banner) banner.classList.toggle('hide', !freeAccessMode);
+
+      const stepper = document.getElementById('ckStepper');
+      if (stepper) stepper.classList.toggle('is-free', freeAccessMode);
+      const ind3 = document.getElementById('stepInd3');
+      const ind4 = document.getElementById('stepInd4');
+      if (ind3) ind3.classList.toggle('hide', freeAccessMode);
+      if (ind4) ind4.classList.toggle('hide', freeAccessMode);
+
+      const ind2Label = document.getElementById('stepInd2Label');
+      if (ind2Label) ind2Label.textContent = freeAccessMode ? 'Download' : 'Details';
+
+      const couponWrap = document.getElementById('couponFieldWrap');
+      if (couponWrap) couponWrap.classList.toggle('hide', freeAccessMode);
+      const trustStrip = document.getElementById('payTrustStrip');
+      if (trustStrip) trustStrip.classList.toggle('hide', freeAccessMode);
+
+      const miniPrice = document.getElementById('step1MiniPrice');
+      if (miniPrice) {
+        miniPrice.innerHTML = freeAccessMode
+          ? 'FREE <span style="font-size:9px;color:var(--muted);font-weight:600;text-decoration:line-through;">₹399</span>'
+          : '₹399 <span style="font-size:9px;color:var(--muted);font-weight:600;">one-time</span>';
+      }
+      const miniBtn = document.getElementById('step1MiniBtn');
+      if (miniBtn) miniBtn.textContent = freeAccessMode ? 'Download Free →' : 'Choose Pack →';
+
+      const step3Desc = document.getElementById('step3PrintDesc');
+      if (step3Desc) {
+        step3Desc.textContent = freeAccessMode
+          ? 'Download your QR files instantly for free and print them at home or at a local print shop.'
+          : 'Download your QR files after payment verification and print them at home or at a local print shop.';
+      }
+      const mockupDesc = document.getElementById('mockupPrintDesc');
+      if (mockupDesc) {
+        mockupDesc.textContent = freeAccessMode
+          ? 'Download PNG, SVG, and a ready-to-print A4 sheet right away for free—no payment or approval needed. Print at home or any neighborhood shop—and reprint anytime if a sticker wears out.'
+          : 'Once your order is approved, download PNG, SVG, and a ready-to-print A4 sheet right away. Print at home or any neighborhood shop—and reprint anytime if a sticker wears out.';
+      }
+
+      const s1Title = document.getElementById('step1ActionTitle');
+      if (s1Title) s1Title.textContent = freeAccessMode ? 'Choose & Download Free Sticker' : 'Buy & Download Sticker';
+      const s1Desc = document.getElementById('step1ActionDesc');
+      if (s1Desc) {
+        s1Desc.textContent = freeAccessMode
+          ? 'Get instant PNG, SVG or A4 print sheet right away — no payment required.'
+          : 'Get instant PNG, SVG or A4 print sheet after payment verification.';
+      }
+      const toStep2Btn = document.getElementById('toStep2Btn');
+      if (toStep2Btn) {
+        toStep2Btn.textContent = freeAccessMode
+          ? 'Got It — Continue to Free Download →'
+          : 'Got It — Continue to Payment →';
+      }
+
+      const headTitle = document.getElementById('checkoutHeadTitle');
+      if (headTitle) headTitle.textContent = freeAccessMode ? 'Free QR Sticker Download' : 'Order Summary & Checkout';
+      const subhead = document.getElementById('checkoutSubhead');
+      if (subhead) {
+        subhead.textContent = freeAccessMode
+          ? 'Instant digital PNG, SVG & A4 print sheet — free for a limited time.'
+          : 'Digital PNG, SVG & A4 print sheet unlocked after verification.';
+      }
+      const totalLabel = document.getElementById('payTotalLabel');
+      if (totalLabel) totalLabel.textContent = freeAccessMode ? 'Total Due' : 'Payable Amount';
+
+      const updatedFaqs = FAQS.map((item) =>
+        item.q === 'Can I print the QR sticker at home?' && freeAccessMode
+          ? {
+              ...item,
+              a: 'Yes. Your Order Hub immediately unlocks high-resolution PNG and SVG downloads plus an A4 print sheet for free so you can print at home or at any local print shop.',
+            }
+          : item
+      );
+      renderFaqList('mainFaq', updatedFaqs, 0);
+    }
 
     function resolveTrafficSource() {
       try {
@@ -2629,10 +2747,12 @@
 
     function updateCheckoutTotal() {
       if (!selectedBundle) return;
-      const isFree = appliedCoupon && appliedCoupon.free;
+      const isFree = freeAccessMode || (appliedCoupon && appliedCoupon.free);
       const priceStr = fmtInr(selectedBundle.priceInr);
       document.getElementById('ckTotal').textContent = isFree ? '₹0 FREE' : `₹${priceStr}`;
-      if (isFree) {
+      if (freeAccessMode) {
+        document.getElementById('ckSubmitBtn').textContent = 'Download QR Stickers Free →';
+      } else if (isFree) {
         document.getElementById('ckSubmitBtn').textContent = 'Unlock Stickers Free →';
       } else {
         document.getElementById('ckSubmitBtn').textContent = `Proceed to Pay — ₹${priceStr}`;
@@ -2712,6 +2832,7 @@
       document.getElementById('ckTitle').textContent = `${selectedBundle.name} (${selectedBundle.quantity} QR)`;
       document.getElementById('ckErr').innerHTML = '';
       document.getElementById('verifyErr').innerHTML = '';
+      document.getElementById('ckSubmitBtn').disabled = false;
 
       const isCustom = Boolean(selectedBundle.customizable);
       document.getElementById('customOptions').classList.toggle('hide', !isCustom);
@@ -2744,15 +2865,22 @@
       const isCustom = Boolean(b.customizable);
       const priceStr = fmtInr(b.priceInr);
       const qtyWord = `${b.quantity} Sticker${b.quantity > 1 ? 's' : ''}`;
-      const perQr = isLifetime && b.quantity > 1 ? `₹${Math.round(b.priceInr / b.quantity)}/QR` : '';
+      const perQr = !freeAccessMode && isLifetime && b.quantity > 1 ? `₹${Math.round(b.priceInr / b.quantity)}/QR` : '';
       const cardTitle = isCustom
         ? 'Business Custom (4 QRs)'
         : `${qtyWord} · ${b.billingLabel}`;
-      const btnText = isCustom
-        ? `Customize Pack — ₹${priceStr}`
-        : isMonthly
-          ? `Get ${qtyWord} Monthly — ₹${priceStr}`
-          : `Get ${qtyWord} Lifetime — ₹${priceStr}`;
+      const btnText = freeAccessMode
+        ? isCustom
+          ? 'Customize & Download Free →'
+          : `Download ${qtyWord} Free →`
+        : isCustom
+          ? `Customize Pack — ₹${priceStr}`
+          : isMonthly
+            ? `Get ${qtyWord} Monthly — ₹${priceStr}`
+            : `Get ${qtyWord} Lifetime — ₹${priceStr}`;
+      const priceHtml = freeAccessMode
+        ? `FREE <span style="text-decoration:line-through;opacity:.55;font-size:16px;">₹${priceStr}</span> <span>${esc(isMonthly ? '30 days · free now' : 'limited-time free')}</span>`
+        : `₹${priceStr} <span>${esc(b.priceSuffix || '')}</span>`;
 
       return `
         <article class="bundle-card ${b.highlight ? 'popular' : ''}">
@@ -2762,7 +2890,7 @@
           </div>
           <h4 class="b-name">${esc(cardTitle)}</h4>
           <div class="b-sub">${esc(b.subtitle)}</div>
-          <div class="b-price">₹${priceStr} <span>${esc(b.priceSuffix || '')}</span></div>
+          <div class="b-price">${priceHtml}</div>
           <ul class="b-feats">
             ${b.features.map((f) => {
               const obj = typeof f === 'string' ? { text: f, included: true } : f;
@@ -2780,6 +2908,7 @@
       const data = await res.json();
       bundles = data.bundles || [];
       paymentMode = data.paymentMode || 'upi_manual';
+      applyPaymentModeUi(Boolean(data.freeAccess) || paymentMode === 'free_open');
       if (data.upiId) {
         storeUpiId = data.upiId;
         document.getElementById('upiIdText').textContent = storeUpiId;
@@ -2934,6 +3063,18 @@
 
     document.getElementById('checkoutForm').onsubmit = async (e) => {
       e.preventDefault();
+      if (freeAccessMode) {
+        const btn = document.getElementById('ckSubmitBtn');
+        btn.disabled = true;
+        btn.textContent = 'Generating QR Stickers...';
+        try {
+          await submitOrderNow('free_open', 'ckErr');
+        } catch {
+          btn.disabled = false;
+          updateCheckoutTotal();
+        }
+        return;
+      }
       const rawCoupon = document.getElementById('ckCoupon').value.trim();
       if (rawCoupon && (!appliedCoupon || appliedCoupon.code !== rawCoupon.toUpperCase())) {
         try {

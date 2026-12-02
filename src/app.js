@@ -120,8 +120,20 @@ function verifyAdminSession(token, secret) {
   }
 }
 
-function createApp({ dbPath, adminPasscode, sessionSecret, freeCoupons } = {}) {
+function resolveFreeAccessMode(override) {
+  if (override !== undefined) return Boolean(override);
+  const raw = process.env.FREE_ACCESS_MODE;
+  if (raw !== undefined && String(raw).trim() !== '') {
+    const norm = String(raw).trim().toLowerCase();
+    return !['false', '0', 'no', 'off'].includes(norm);
+  }
+  // Temporarily enabled so anyone can generate and download QR stickers without payment
+  return true;
+}
+
+function createApp({ dbPath, adminPasscode, sessionSecret, freeCoupons, freeAccessMode } = {}) {
   const store = createStore(dbPath);
+  const freeAccess = resolveFreeAccessMode(freeAccessMode);
   const passcode = adminPasscode !== undefined ? String(adminPasscode) : String(process.env.ADMIN_PASSCODE || '');
   const secret =
     sessionSecret ||
@@ -182,7 +194,8 @@ function createApp({ dbPath, adminPasscode, sessionSecret, freeCoupons } = {}) {
     res.json({
       bundles: BUNDLES,
       currency: 'INR',
-      paymentMode: process.env.STRIPE_SECRET_KEY ? 'stripe' : 'upi_manual',
+      freeAccess,
+      paymentMode: freeAccess ? 'free_open' : process.env.STRIPE_SECRET_KEY ? 'stripe' : 'upi_manual',
       upiId: process.env.UPI_ID || '9456161548@ybl',
       upiName: process.env.UPI_NAME || 'KARAN SINGH',
     });
@@ -259,12 +272,13 @@ function createApp({ dbPath, adminPasscode, sessionSecret, freeCoupons } = {}) {
         : bundle.qrType;
 
     const coupon = validateCoupon(couponCode, freeCoupons);
-    const isFree = Boolean(coupon && coupon.type === 'free');
+    const isCouponFree = Boolean(coupon && coupon.type === 'free');
+    const isFree = isCouponFree || freeAccess;
     const baseUrl = resolveBaseUrl(req);
     const totalPaise = isFree ? 0 : bundle.pricePaise;
     const stripeKey = process.env.STRIPE_SECRET_KEY;
 
-    // 1. Free VIP Coupon -> instant paid & unlocked
+    // 1. Temporary Free Open Access OR Free VIP Coupon -> instant paid & unlocked
     if (isFree) {
       const { order } = store.createOrderWithQrs({
         bundle,
@@ -272,8 +286,8 @@ function createApp({ dbPath, adminPasscode, sessionSecret, freeCoupons } = {}) {
         customNote,
         fulfillmentType: 'digital',
         paymentStatus: 'paid',
-        paymentProvider: 'coupon_free',
-        paymentRef: coupon.code,
+        paymentProvider: isCouponFree ? 'coupon_free' : 'free_open',
+        paymentRef: isCouponFree ? coupon.code : null,
         customerName: cleanName,
         customerEmail: cleanEmail,
         customerPhone: customerPhone ? normalizePhone(customerPhone) : '',
@@ -616,7 +630,12 @@ function createApp({ dbPath, adminPasscode, sessionSecret, freeCoupons } = {}) {
       .reduce((sum, o) => sum + Number(o.total_cents || 0), 0);
     const pendingOrders = orders.filter((o) => o.payment_status === 'pending').length;
     const approvedPaidOrders = orders.filter((o) => o.payment_status === 'paid' && Number(o.total_cents || 0) > 0).length;
-    const freeCouponOrders = orders.filter((o) => o.payment_status === 'paid' && Number(o.total_cents || 0) === 0).length;
+    const freeCouponOrders = orders.filter(
+      (o) => o.payment_status === 'paid' && Number(o.total_cents || 0) === 0 && o.payment_provider !== 'free_open'
+    ).length;
+    const freeOpenOrders = orders.filter(
+      (o) => o.payment_status === 'paid' && o.payment_provider === 'free_open'
+    ).length;
     const rejectedOrders = orders.filter((o) => o.payment_status === 'failed').length;
 
     res.json({
@@ -630,6 +649,7 @@ function createApp({ dbPath, adminPasscode, sessionSecret, freeCoupons } = {}) {
         pendingOrders,
         approvedPaidOrders,
         freeCouponOrders,
+        freeOpenOrders,
         rejectedOrders,
         revenueInr: (revenueCents / 100).toFixed(2),
         totalQrs: qrs.length,
@@ -639,7 +659,8 @@ function createApp({ dbPath, adminPasscode, sessionSecret, freeCoupons } = {}) {
         uniqueVisitors: analytics.visits.uniqueVisitors,
       },
       integrations: {
-        paymentMode: process.env.STRIPE_SECRET_KEY ? 'stripe_live' : 'upi_manual',
+        paymentMode: freeAccess ? 'free_open' : process.env.STRIPE_SECRET_KEY ? 'stripe_live' : 'upi_manual',
+        freeAccessMode: freeAccess,
         passcodeConfigured: Boolean(passcode),
         couponConfigured: getFreeCouponCodes(freeCoupons).length > 0,
         storagePersistent: store.isPersistent,

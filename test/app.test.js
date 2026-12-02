@@ -7,6 +7,7 @@ test('AROHA MVP: Hidden Secrets, UPI Phone Verification, Admin Approval, Funnel 
     dbPath: ':memory:',
     adminPasscode: 'testpass99',
     freeCoupons: 'TESTFREE99',
+    freeAccessMode: false,
   });
   const server = app.listen(0);
   t.after(async () => {
@@ -265,4 +266,139 @@ test('Admin login fails safely with 503 if ADMIN_PASSCODE is unconfigured', asyn
     body: JSON.stringify({ passcode: 'anything' }),
   });
   assert.equal(res.status, 503);
+});
+
+test('AROHA Temporary Free Access Mode (default): anyone can generate & download QRs without payment', async (t) => {
+  const prevEnv = process.env.FREE_ACCESS_MODE;
+  delete process.env.FREE_ACCESS_MODE;
+  t.after(() => {
+    if (prevEnv === undefined) delete process.env.FREE_ACCESS_MODE;
+    else process.env.FREE_ACCESS_MODE = prevEnv;
+  });
+
+  const app = createApp({
+    dbPath: ':memory:',
+    adminPasscode: 'testpass99',
+  });
+  const server = app.listen(0);
+  t.after(async () => {
+    await new Promise((r) => server.close(r));
+    app.locals.store.close();
+  });
+
+  const { port } = server.address();
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  // 1. Storefront bundles report freeAccess: true and free_open paymentMode
+  const bundlesRes = await fetch(`${baseUrl}/api/store/bundles`);
+  assert.equal(bundlesRes.status, 200);
+  const bundlesJson = await bundlesRes.json();
+  assert.equal(bundlesJson.freeAccess, true);
+  assert.equal(bundlesJson.paymentMode, 'free_open');
+  assert.ok(bundlesJson.bundles.length >= 4);
+
+  // 2. Homepage renders free access support
+  const homeHtml = await (await fetch(`${baseUrl}/`)).text();
+  assert.ok(homeHtml.includes('freeAccessBanner'));
+  assert.ok(homeHtml.includes('applyPaymentModeUi'));
+
+  // 3. Checkout with NO phone and NO coupon succeeds immediately & mints QRs
+  const ckRes = await fetch(`${baseUrl}/api/orders/checkout`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ bundleId: 'bundle_4' }),
+  });
+  assert.equal(ckRes.status, 201);
+  const order = await ckRes.json();
+  assert.equal(order.mode, 'instant');
+  assert.ok(order.orderUrl.startsWith('/order/'));
+
+  const statusRes = await fetch(`${baseUrl}/api/orders/${order.orderId}/status?token=${order.accessToken}`);
+  const statusJson = await statusRes.json();
+  assert.equal(statusJson.paymentStatus, 'paid');
+  assert.equal(statusJson.qrCount, 4);
+
+  // 4. Order hub, print sheet, PNG, and SVG downloads work right away
+  const hubHtml = await (await fetch(`${baseUrl}${order.orderUrl}`)).text();
+  assert.ok(hubHtml.includes('STICKERS READY TO DOWNLOAD'));
+  assert.ok(hubHtml.includes('₹0 FREE'));
+
+  const printRes = await fetch(`${baseUrl}/print?orderId=${order.orderId}&token=${order.accessToken}`);
+  assert.equal(printRes.status, 200);
+  const printHtml = await printRes.text();
+  assert.ok(printHtml.includes('AROHA Sticker Sheet'));
+
+  const qrs = app.locals.store.listQrs({ orderId: order.orderId });
+  assert.equal(qrs.length, 4);
+
+  const pngDl = await fetch(`${baseUrl}/api/qrs/${qrs[0].id}/download?format=png`);
+  assert.equal(pngDl.status, 200);
+  assert.equal(pngDl.headers.get('content-type'), 'image/png');
+
+  const svgDl = await fetch(`${baseUrl}/api/qrs/${qrs[0].id}/download?format=svg`);
+  assert.equal(svgDl.status, 200);
+  assert.ok((await svgDl.text()).includes('SCAN TO REACH'));
+
+  // 5. Activated QR works end-to-end
+  const actRes = await fetch(`${baseUrl}/api/q/${qrs[0].id}/activate-permanent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      vehicleNumber: 'DL01AB9999',
+      mobileNumber: '9876543210',
+      emergencyNumber: '9876543211',
+    }),
+  });
+  assert.equal(actRes.status, 201);
+  const callRes = await fetch(`${baseUrl}/api/q/${qrs[0].id}/call`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ targetType: 'primary' }),
+  });
+  assert.equal(callRes.status, 200);
+  assert.equal((await callRes.json()).dialUri, 'tel:+919876543210');
+
+  // 6. Admin dashboard reports freeOpenOrders and freeAccessMode
+  const loginRes = await fetch(`${baseUrl}/api/admin/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ passcode: 'testpass99' }),
+  });
+  const cookie = loginRes.headers.get('set-cookie').split(';')[0];
+  const dashRes = await fetch(`${baseUrl}/api/admin/dashboard`, { headers: { Cookie: cookie } });
+  const dash = await dashRes.json();
+  assert.equal(dash.stats.freeOpenOrders, 1);
+  assert.equal(dash.stats.freeCouponOrders, 0);
+  assert.equal(dash.integrations.freeAccessMode, true);
+  assert.equal(dash.integrations.paymentMode, 'free_open');
+});
+
+test('FREE_ACCESS_MODE=false restores payment requirement via environment variable', async (t) => {
+  const prevEnv = process.env.FREE_ACCESS_MODE;
+  process.env.FREE_ACCESS_MODE = 'false';
+  t.after(() => {
+    if (prevEnv === undefined) delete process.env.FREE_ACCESS_MODE;
+    else process.env.FREE_ACCESS_MODE = prevEnv;
+  });
+
+  const app = createApp({ dbPath: ':memory:' });
+  const server = app.listen(0);
+  t.after(async () => {
+    await new Promise((r) => server.close(r));
+    app.locals.store.close();
+  });
+
+  const { port } = server.address();
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  const bundlesJson = await (await fetch(`${baseUrl}/api/store/bundles`)).json();
+  assert.equal(bundlesJson.freeAccess, false);
+  assert.equal(bundlesJson.paymentMode, 'upi_manual');
+
+  const noPhoneCk = await fetch(`${baseUrl}/api/orders/checkout`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ bundleId: 'single_1' }),
+  });
+  assert.equal(noPhoneCk.status, 400);
 });
