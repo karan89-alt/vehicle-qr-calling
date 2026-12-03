@@ -402,3 +402,106 @@ test('FREE_ACCESS_MODE=false restores payment requirement via environment variab
   });
   assert.equal(noPhoneCk.status, 400);
 });
+
+test('AROHA Tier-2 Society Page (/society): free Permanent & Temporary QRs always unlocked', async (t) => {
+  const app = createApp({
+    dbPath: ':memory:',
+    adminPasscode: 'testpass99',
+    freeAccessMode: false, // Even if B2C store is in paid mode, Society page remains free
+  });
+  const server = app.listen(0);
+  t.after(async () => {
+    await new Promise((r) => server.close(r));
+    app.locals.store.close();
+  });
+
+  const { port } = server.address();
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  // 1. Main storefront links to /society at top right
+  const homeHtml = await (await fetch(`${baseUrl}/`)).text();
+  assert.ok(homeHtml.includes('href="/society"'));
+  assert.ok(homeHtml.includes('For Societies'));
+
+  // 2. Society page renders Tier-2 residential copy & links back to /
+  const socRes = await fetch(`${baseUrl}/society`);
+  assert.equal(socRes.status, 200);
+  const socHtml = await socRes.text();
+  assert.ok(socHtml.includes('TIER-2 RESIDENTIAL SOCIETIES'));
+  assert.ok(socHtml.includes('For Individuals'));
+  assert.ok(socHtml.includes('/images/society-hero.jpg'));
+  assert.ok(socHtml.includes('/images/society-visitor.jpg'));
+
+  // 3. Society bundles endpoint exposes both permanent & temporary packs
+  const socBundles = await (await fetch(`${baseUrl}/api/society/bundles`)).json();
+  assert.equal(socBundles.freeAccess, true);
+  assert.ok(socBundles.bundles.some((b) => b.id === 'society_perm_test' && b.qrType === 'permanent'));
+  assert.ok(socBundles.bundles.some((b) => b.id === 'society_temp_test' && b.qrType === 'temporary'));
+
+  // 4. Instant free checkout for Test Permanent Society QR
+  const permCk = await fetch(`${baseUrl}/api/orders/checkout`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      bundleId: 'society_perm_test',
+      customNote: 'Shanti Niketan Colony',
+      trafficSource: 'society',
+    }),
+  });
+  assert.equal(permCk.status, 201);
+  const permOrder = await permCk.json();
+  assert.equal(permOrder.mode, 'instant');
+  const permQrs = app.locals.store.listQrs({ orderId: permOrder.orderId });
+  assert.equal(permQrs.length, 1);
+  assert.equal(permQrs[0].qr_type, 'permanent');
+
+  // 5. Instant free checkout for Temporary Society Pack (4 QRs)
+  const tempCk = await fetch(`${baseUrl}/api/orders/checkout`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      bundleId: 'society_temp_4',
+      customNote: 'Vasant Vihar Gate 1',
+    }),
+  });
+  assert.equal(tempCk.status, 201);
+  const tempOrder = await tempCk.json();
+  assert.equal(tempOrder.mode, 'instant');
+
+  const tempHubHtml = await (await fetch(`${baseUrl}${tempOrder.orderUrl}`)).text();
+  assert.ok(tempHubHtml.includes('STICKERS READY TO DOWNLOAD'));
+  assert.ok(tempHubHtml.includes('Back to Society Page'));
+  assert.ok(tempHubHtml.includes('TEMPORARY'));
+  assert.ok(tempHubHtml.includes('Vasant Vihar Gate 1'));
+
+  const tempQrs = app.locals.store.listQrs({ orderId: tempOrder.orderId });
+  assert.equal(tempQrs.length, 4);
+  assert.equal(tempQrs[0].qr_type, 'temporary');
+
+  // Activate temporary visitor QR & verify call works
+  const actTemp = await fetch(`${baseUrl}/api/q/${tempQrs[0].id}/activate-temporary`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mobileNumber: '9876500111', durationHours: 4 }),
+  });
+  assert.equal(actTemp.status, 201);
+
+  const callTemp = await fetch(`${baseUrl}/api/q/${tempQrs[0].id}/call`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ targetType: 'primary' }),
+  });
+  assert.equal(callTemp.status, 200);
+  assert.equal((await callTemp.json()).dialUri, 'tel:+919876500111');
+
+  // 6. Admin dashboard tracks societyFreeOrders separately
+  const loginRes = await fetch(`${baseUrl}/api/admin/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ passcode: 'testpass99' }),
+  });
+  const cookie = loginRes.headers.get('set-cookie').split(';')[0];
+  const dash = await (await fetch(`${baseUrl}/api/admin/dashboard`, { headers: { Cookie: cookie } })).json();
+  assert.equal(dash.stats.societyFreeOrders, 2);
+  assert.equal(dash.stats.freeCouponOrders, 0);
+});

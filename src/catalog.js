@@ -190,6 +190,99 @@ const BUNDLES = [
   },
 ];
 
+const SOCIETY_BUNDLES = [
+  {
+    id: 'society_perm_test',
+    audience: 'society',
+    tierGroup: 'permanent',
+    isTest: true,
+    name: 'Test Permanent Society QR',
+    subtitle: '1 Resident QR · Test activation, vehicle no. & calling',
+    qrType: 'permanent',
+    durationHours: null,
+    customizable: false,
+    quantity: 1,
+    priceInr: 0,
+    pricePaise: 0,
+    badge: 'TESTING · PERMANENT',
+  },
+  {
+    id: 'society_perm_4',
+    audience: 'society',
+    tierGroup: 'permanent',
+    isTest: false,
+    name: 'Society Permanent Home Pack',
+    subtitle: '4 Resident QRs · Cars & two-wheelers for a colony home',
+    qrType: 'permanent',
+    durationHours: null,
+    customizable: false,
+    quantity: 4,
+    priceInr: 399,
+    pricePaise: 39900,
+    badge: 'RESIDENTS · 4 QRs',
+  },
+  {
+    id: 'society_perm_10',
+    audience: 'society',
+    tierGroup: 'permanent',
+    isTest: false,
+    name: 'Society Permanent Lane Pack',
+    subtitle: '10 Resident QRs · Share across neighbours in one lane',
+    qrType: 'permanent',
+    durationHours: null,
+    customizable: false,
+    quantity: 10,
+    priceInr: 699,
+    pricePaise: 69900,
+    badge: 'LANE PACK · 10 QRs',
+  },
+  {
+    id: 'society_temp_test',
+    audience: 'society',
+    tierGroup: 'temporary',
+    isTest: true,
+    name: 'Test Temporary Visitor QR',
+    subtitle: '1 Timed QR · Test auto-expiring guest pass (1h–48h)',
+    qrType: 'temporary',
+    durationHours: null,
+    customizable: false,
+    quantity: 1,
+    priceInr: 0,
+    pricePaise: 0,
+    badge: 'TESTING · TEMPORARY',
+  },
+  {
+    id: 'society_temp_4',
+    audience: 'society',
+    tierGroup: 'temporary',
+    isTest: false,
+    name: 'Society Visitor Guest Pack',
+    subtitle: '4 Timed QRs · For guests, relatives & repair visits',
+    qrType: 'temporary',
+    durationHours: null,
+    customizable: false,
+    quantity: 4,
+    priceInr: 149,
+    pricePaise: 14900,
+    badge: 'VISITORS · 4 QRs',
+  },
+  {
+    id: 'society_temp_10',
+    audience: 'society',
+    tierGroup: 'temporary',
+    isTest: false,
+    name: 'Society Occasion / Gate Pack',
+    subtitle: '10 Timed QRs · For society functions, events & main gate',
+    qrType: 'temporary',
+    durationHours: null,
+    customizable: false,
+    quantity: 10,
+    priceInr: 299,
+    pricePaise: 29900,
+    badge: 'OCCASION · 10 QRs',
+  },
+];
+
 function getFreeCouponCodes(overrideCoupons) {
   const raw =
     overrideCoupons !== undefined
@@ -206,7 +299,7 @@ function getFreeCouponCodes(overrideCoupons) {
 
 function getBundleById(id) {
   if (id === 'temp_4') return BUNDLES.find((b) => b.id === 'business_custom') || null;
-  return BUNDLES.find((b) => b.id === id) || null;
+  return BUNDLES.find((b) => b.id === id) || SOCIETY_BUNDLES.find((b) => b.id === id) || null;
 }
 
 function validateCoupon(code, overrideCoupons) {
@@ -220,6 +313,7 @@ function validateCoupon(code, overrideCoupons) {
 
 module.exports = {
   BUNDLES,
+  SOCIETY_BUNDLES,
   getBundleById,
   getFreeCouponCodes,
   validateCoupon,

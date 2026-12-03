@@ -317,8 +317,14 @@ async function renderOrderHubHtml({ order, qrs, baseUrl }) {
       ? '<span class="pill pill-err">PAYMENT NOT VERIFIED</span>'
       : '<span class="pill pill-gold">PAYMENT VERIFICATION PENDING</span>';
 
+  const isSocietyOrder = String(order.bundle_id || '').startsWith('society_');
+  const backUrl = isSocietyOrder ? '/society' : '/';
+  const backLabel = isSocietyOrder ? 'Back to Society Page' : 'Back to Store';
+
   const topSub = isPaid
-    ? 'Download PNG / SVG or print your A4 sheet. Scan each sticker once to save your vehicle, mobile, and family emergency contact.'
+    ? order.qr_type === 'temporary'
+      ? 'Download PNG / SVG or print your A4 sheet. Scan each Temporary QR once to enter a mobile number and choose its active hours.'
+      : 'Download PNG / SVG or print your A4 sheet. Scan each sticker once to save your vehicle, mobile, and family emergency contact.'
     : isFailed
       ? 'We could not verify this UPI payment. If money was deducted, message us on WhatsApp with your Order ID.'
       : 'Your payment confirmation is received. Wait 2–5 minutes for automatic unlock, or message us on WhatsApp for instant approval.';
@@ -466,7 +472,7 @@ body{
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
       ${isPaid ? `<a class="btn btn-teal" href="${printUrl}" target="_blank">Print Full Sheet (PDF)</a>` : ''}
-      <a class="btn btn-soft" href="/">Back to Store</a>
+      <a class="btn btn-soft" href="${backUrl}">${backLabel}</a>
     </div>
   </div>
 

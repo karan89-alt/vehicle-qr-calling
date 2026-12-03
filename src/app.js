@@ -2,7 +2,7 @@ const crypto = require('node:crypto');
 const path = require('node:path');
 const express = require('express');
 const QRCode = require('qrcode');
-const { BUNDLES, getBundleById, getFreeCouponCodes, validateCoupon } = require('./catalog');
+const { BUNDLES, SOCIETY_BUNDLES, getBundleById, getFreeCouponCodes, validateCoupon } = require('./catalog');
 const { createStore } = require('./db');
 const { submitToPrintOnDemand } = require('./pod');
 const { isValidPhone, normalizePhone } = require('./phone');
@@ -178,6 +178,16 @@ function createApp({ dbPath, adminPasscode, sessionSecret, freeCoupons, freeAcce
     res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
   });
 
+  app.get('/society', (req, res) => {
+    try {
+      const src = extractTrafficSource(req);
+      store.recordVisit(getVisitorHash(req), src === 'direct' ? 'society' : src);
+    } catch {
+      // ignore visit logging errors
+    }
+    res.sendFile(path.join(__dirname, '..', 'public', 'society.html'));
+  });
+
   app.get('/admin', (_req, res) => {
     res.sendFile(path.join(__dirname, '..', 'public', 'admin.html'));
   });
@@ -198,6 +208,15 @@ function createApp({ dbPath, adminPasscode, sessionSecret, freeCoupons, freeAcce
       paymentMode: freeAccess ? 'free_open' : process.env.STRIPE_SECRET_KEY ? 'stripe' : 'upi_manual',
       upiId: process.env.UPI_ID || '9456161548@ybl',
       upiName: process.env.UPI_NAME || 'KARAN SINGH',
+    });
+  });
+
+  app.get('/api/society/bundles', (_req, res) => {
+    res.json({
+      bundles: SOCIETY_BUNDLES,
+      currency: 'INR',
+      freeAccess: true,
+      paymentMode: 'society_free',
     });
   });
 
@@ -273,12 +292,13 @@ function createApp({ dbPath, adminPasscode, sessionSecret, freeCoupons, freeAcce
 
     const coupon = validateCoupon(couponCode, freeCoupons);
     const isCouponFree = Boolean(coupon && coupon.type === 'free');
-    const isFree = isCouponFree || freeAccess;
+    const isSocietyBundle = bundle.audience === 'society';
+    const isFree = isCouponFree || freeAccess || bundle.pricePaise === 0 || isSocietyBundle;
     const baseUrl = resolveBaseUrl(req);
     const totalPaise = isFree ? 0 : bundle.pricePaise;
     const stripeKey = process.env.STRIPE_SECRET_KEY;
 
-    // 1. Temporary Free Open Access OR Free VIP Coupon -> instant paid & unlocked
+    // 1. Temporary Free Open Access, Society Free Access, OR Free VIP Coupon -> instant paid & unlocked
     if (isFree) {
       const { order } = store.createOrderWithQrs({
         bundle,
@@ -286,13 +306,13 @@ function createApp({ dbPath, adminPasscode, sessionSecret, freeCoupons, freeAcce
         customNote,
         fulfillmentType: 'digital',
         paymentStatus: 'paid',
-        paymentProvider: isCouponFree ? 'coupon_free' : 'free_open',
+        paymentProvider: isCouponFree ? 'coupon_free' : isSocietyBundle ? 'society_free' : 'free_open',
         paymentRef: isCouponFree ? coupon.code : null,
         customerName: cleanName,
         customerEmail: cleanEmail,
         customerPhone: customerPhone ? normalizePhone(customerPhone) : '',
         isFree: true,
-        trafficSource,
+        trafficSource: trafficSource === 'direct' && isSocietyBundle ? 'society' : trafficSource,
       });
 
       return res.status(201).json({
@@ -631,10 +651,16 @@ function createApp({ dbPath, adminPasscode, sessionSecret, freeCoupons, freeAcce
     const pendingOrders = orders.filter((o) => o.payment_status === 'pending').length;
     const approvedPaidOrders = orders.filter((o) => o.payment_status === 'paid' && Number(o.total_cents || 0) > 0).length;
     const freeCouponOrders = orders.filter(
-      (o) => o.payment_status === 'paid' && Number(o.total_cents || 0) === 0 && o.payment_provider !== 'free_open'
+      (o) =>
+        o.payment_status === 'paid' &&
+        Number(o.total_cents || 0) === 0 &&
+        !['free_open', 'society_free'].includes(o.payment_provider)
     ).length;
     const freeOpenOrders = orders.filter(
       (o) => o.payment_status === 'paid' && o.payment_provider === 'free_open'
+    ).length;
+    const societyFreeOrders = orders.filter(
+      (o) => o.payment_status === 'paid' && o.payment_provider === 'society_free'
     ).length;
     const rejectedOrders = orders.filter((o) => o.payment_status === 'failed').length;
 
@@ -650,6 +676,7 @@ function createApp({ dbPath, adminPasscode, sessionSecret, freeCoupons, freeAcce
         approvedPaidOrders,
         freeCouponOrders,
         freeOpenOrders,
+        societyFreeOrders,
         rejectedOrders,
         revenueInr: (revenueCents / 100).toFixed(2),
         totalQrs: qrs.length,

@@ -1,0 +1,1387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AROHA for Societies — Free Permanent &amp; Temporary Parking QRs for Residential Colonies</title>
+  <meta name="description" content="Simple QR parking system for Tier-2 Indian residential societies and gated colonies. Free Permanent resident QRs and Temporary auto-expiring visitor QRs." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #142B3B;
+      --navy-deep: #0F2230;
+      --cream: #F6F3EC;
+      --cream-alt: #EFEAE0;
+      --teal: #347D75;
+      --teal-dark: #28645D;
+      --teal-soft: #E8F3F1;
+      --gold: #D5A968;
+      --gold-dark: #8A6228;
+      --gold-soft: #F9F1E3;
+      --coral: #C87967;
+      --coral-soft: #FAEEEC;
+      --white: #FFFFFF;
+      --ink-body: #3A4B58;
+      --muted: #60707C;
+      --border: rgba(20, 43, 59, 0.11);
+      --border-strong: rgba(20, 43, 59, 0.22);
+      --shadow-sm: 0 8px 24px -12px rgba(20, 43, 59, 0.12);
+      --shadow-md: 0 20px 46px -20px rgba(20, 43, 59, 0.18);
+      --shadow-lg: 0 28px 64px -24px rgba(20, 43, 59, 0.24);
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; overflow-x: hidden; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--cream);
+      color: var(--navy);
+      line-height: 1.65;
+      overflow-x: hidden;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, h4, .brand-wordmark, .step-num-label {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+
+    a:focus-visible, button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--teal);
+      outline-offset: 2px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding-left: 24px;
+      padding-right: 24px;
+    }
+
+    [data-reveal] {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.65s cubic-bezier(.22, 1, .36, 1), transform 0.65s cubic-bezier(.22, 1, .36, 1);
+    }
+    [data-reveal].is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      [data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
+      * { transition-duration: 0.01ms !important; }
+    }
+
+    /* Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(246, 243, 236, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      min-height: 70px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      color: var(--navy);
+      flex-shrink: 0;
+    }
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: var(--navy);
+      color: var(--white);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 8px 18px -8px rgba(20, 43, 59, 0.45);
+    }
+    .brand-text-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .brand-wordmark {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+    .brand-tag {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--teal);
+      background: var(--teal-soft);
+      border: 1px solid rgba(52, 125, 117, 0.24);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .header-nav {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+    .header-nav a {
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-body);
+      transition: color 0.2s;
+    }
+    .header-nav a:hover { color: var(--teal); }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 999px;
+      padding: 13px 24px;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      transition: background 0.2s, color 0.2s, transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn:active:not(:disabled) { transform: translateY(0); }
+    .btn:disabled { opacity: 0.65; cursor: wait; }
+    .btn-teal {
+      background: var(--teal);
+      color: var(--white);
+      box-shadow: 0 12px 24px -10px rgba(52, 125, 117, 0.55);
+    }
+    .btn-teal:hover:not(:disabled) { background: var(--teal-dark); }
+    .btn-navy {
+      background: var(--navy);
+      color: var(--white);
+    }
+    .btn-navy:hover:not(:disabled) { background: var(--navy-deep); }
+    .btn-amber {
+      background: #9B6B22;
+      color: var(--white);
+      box-shadow: 0 12px 24px -10px rgba(155, 107, 34, 0.48);
+    }
+    .btn-amber:hover:not(:disabled) { background: #7D5419; }
+    .btn-outline {
+      background: var(--white);
+      color: var(--navy);
+      border: 1px solid var(--border-strong);
+    }
+    .btn-outline:hover:not(:disabled) { border-color: var(--teal); color: var(--teal); }
+    .btn-header { padding: 10px 18px; font-size: 13.5px; }
+    .btn-full { width: 100%; border-radius: 14px; }
+
+    .mobile-menu-btn {
+      display: none;
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      border: 1px solid var(--border-strong);
+      background: var(--white);
+      color: var(--navy);
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .mobile-drawer {
+      display: none;
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px 20px;
+    }
+    .mobile-drawer.open { display: block; }
+    .mobile-drawer-links { display: flex; flex-direction: column; gap: 6px; }
+    .mobile-drawer-links a {
+      text-decoration: none;
+      color: var(--navy);
+      font-weight: 600;
+      font-size: 15px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .mobile-drawer-links a:last-child { border-bottom: 0; }
+
+    /* Hero */
+    .hero-section { padding: 54px 0 72px; }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.04fr 0.96fr;
+      grid-template-rows: auto 1fr;
+      grid-template-areas:
+        "head visual"
+        "actions visual";
+      column-gap: 52px;
+      align-items: start;
+    }
+    .hero-head { grid-area: head; padding-top: 10px; }
+    .hero-actions { grid-area: actions; }
+    .hero-visual { grid-area: visual; align-self: center; }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 16px;
+    }
+    .eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--gold);
+      flex-shrink: 0;
+    }
+    .hero-head h1 {
+      margin: 0 0 18px;
+      font-size: clamp(32px, 4vw, 50px);
+      line-height: 1.1;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--navy);
+    }
+    .hero-supporting {
+      margin: 0 0 20px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: clamp(18px, 1.9vw, 22px);
+      line-height: 1.42;
+      font-weight: 600;
+      color: var(--navy);
+      opacity: 0.9;
+    }
+    .hero-desc {
+      margin: 0 0 28px;
+      font-size: 16px;
+      line-height: 1.7;
+      color: var(--ink-body);
+      max-width: 540px;
+    }
+    .hero-cta-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .hero-micro {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .campaign-stage {
+      position: relative;
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 14px;
+      box-shadow: var(--shadow-lg);
+    }
+    .campaign-photo-frame {
+      position: relative;
+      border-radius: 20px;
+      overflow: hidden;
+      aspect-ratio: 4 / 3.4;
+      background: var(--cream-alt);
+    }
+    .campaign-photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .colony-badge {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      background: rgba(20, 43, 59, 0.88);
+      backdrop-filter: blur(8px);
+      color: var(--white);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .campaign-overlay-stack {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .purpose-mini-card {
+      border-radius: 16px;
+      padding: 13px 14px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      border: 1px solid var(--border);
+    }
+    .purpose-mini-card.is-perm {
+      background: var(--teal-soft);
+      border-color: rgba(52, 125, 117, 0.25);
+    }
+    .purpose-mini-card.is-temp {
+      background: var(--gold-soft);
+      border-color: rgba(213, 169, 104, 0.45);
+    }
+    .purpose-mini-ico {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      color: var(--white);
+    }
+    .purpose-mini-card.is-perm .purpose-mini-ico { background: var(--teal); }
+    .purpose-mini-card.is-temp .purpose-mini-ico { background: #9B6B22; }
+    .purpose-mini-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.25;
+      margin-bottom: 2px;
+    }
+    .purpose-mini-sub {
+      font-size: 11.5px;
+      color: var(--ink-body);
+      line-height: 1.38;
+    }
+
+    /* Story / Why Tier-2 Society */
+    .story-section {
+      padding: 80px 0;
+      background: var(--white);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .editorial-split {
+      display: grid;
+      grid-template-columns: 1.02fr 0.98fr;
+      gap: 50px;
+      align-items: center;
+    }
+    .editorial-photo-wrap {
+      position: relative;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      background: var(--cream-alt);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-md);
+      aspect-ratio: 4 / 3.3;
+    }
+    .editorial-photo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .editorial-caption-pill {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      right: 14px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--navy);
+      box-shadow: var(--shadow-sm);
+    }
+    .section-label {
+      display: inline-block;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 10px;
+    }
+    .story-copy h2 {
+      margin: 0 0 12px;
+      font-size: clamp(27px, 3.2vw, 39px);
+      line-height: 1.15;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+    .story-subhead {
+      margin: 0 0 18px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 18px;
+      line-height: 1.45;
+      font-weight: 600;
+      color: var(--teal-dark);
+    }
+    .story-paragraphs {
+      display: grid;
+      gap: 12px;
+      margin: 0 0 22px;
+      font-size: 15.5px;
+      line-height: 1.7;
+      color: var(--ink-body);
+    }
+    .story-paragraphs p { margin: 0; }
+    .closing-statement {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--navy);
+      padding-left: 14px;
+      border-left: 3px solid var(--gold);
+      margin: 0 0 24px;
+    }
+
+    /* Two QR Types Showcase */
+    .two-qrs-section {
+      padding: 82px 0;
+      background: linear-gradient(180deg, var(--cream) 0%, #F2ECE0 100%);
+    }
+    .section-header-center {
+      text-align: center;
+      max-width: 680px;
+      margin: 0 auto 42px;
+    }
+    .section-header-center h2 {
+      margin: 0 0 12px;
+      font-size: clamp(27px, 3.3vw, 40px);
+      line-height: 1.15;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--navy);
+    }
+    .section-header-center p {
+      margin: 0;
+      font-size: 16px;
+      color: var(--ink-body);
+    }
+    .qr-types-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px;
+    }
+    .qr-type-box {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px 26px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+    }
+    .qr-type-box.is-perm { border-top: 4px solid var(--teal); }
+    .qr-type-box.is-temp { border-top: 4px solid var(--gold); }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      width: fit-content;
+    }
+    .pill-teal { background: var(--teal-soft); color: var(--teal-dark); border: 1px solid rgba(52, 125, 117, 0.25); }
+    .pill-gold { background: var(--gold-soft); color: var(--gold-dark); border: 1px solid rgba(213, 169, 104, 0.45); }
+    .qr-type-box h3 {
+      margin: 14px 0 8px;
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .qr-type-box p {
+      margin: 0 0 18px;
+      font-size: 14.5px;
+      color: var(--ink-body);
+      line-height: 1.6;
+    }
+    .usecase-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 9px;
+      font-size: 13.5px;
+      color: var(--ink-body);
+    }
+    .usecase-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      line-height: 1.45;
+    }
+    .uc-mark { font-weight: 800; flex-shrink: 0; }
+    .is-perm .uc-mark { color: var(--teal); }
+    .is-temp .uc-mark { color: var(--gold-dark); }
+
+    /* How Society Works */
+    .how-section { padding: 82px 0; }
+    .steps-track {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .step-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .step-num-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: var(--teal-soft);
+      border: 1px solid rgba(52, 125, 117, 0.25);
+      color: var(--teal-dark);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      margin-bottom: 14px;
+    }
+    .step-card h3 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .step-card p {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--ink-body);
+    }
+
+    /* Free Society QR Download Center */
+    .hub-section {
+      padding: 86px 0;
+      background: var(--white);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .free-access-banner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      text-align: center;
+      background: var(--teal-soft);
+      border: 1px solid rgba(52, 125, 117, 0.3);
+      color: var(--teal-dark);
+      border-radius: 16px;
+      padding: 13px 18px;
+      margin: 0 auto 24px;
+      max-width: 920px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .free-access-badge {
+      background: var(--teal);
+      color: var(--white);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .optional-meta-card {
+      max-width: 920px;
+      margin: 0 auto 26px;
+      background: var(--cream);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px 20px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 14px;
+    }
+    .field-group label {
+      display: block;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 0 0 6px;
+    }
+    .field-group input {
+      width: 100%;
+      padding: 11px 13px;
+      background: var(--white);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      color: var(--navy);
+      font-size: 14px;
+      font-family: inherit;
+    }
+    .field-group input:focus {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(52, 125, 117, 0.14);
+      outline: none;
+    }
+
+    .society-hub-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px;
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+    .hub-col {
+      background: var(--cream);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .hub-col-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .hub-col-head h3 {
+      margin: 8px 0 4px;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .hub-col-head p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--ink-body);
+    }
+    .pack-item {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .pack-item:hover {
+      border-color: rgba(52, 125, 117, 0.4);
+      box-shadow: var(--shadow-sm);
+    }
+    .pack-item.is-test-item {
+      border: 1.5px dashed rgba(52, 125, 117, 0.45);
+      background: linear-gradient(180deg, #FFFFFF 0%, #F7FBFA 100%);
+    }
+    .pack-item.is-temp-col.is-test-item {
+      border-color: rgba(155, 107, 34, 0.45);
+      background: linear-gradient(180deg, #FFFFFF 0%, #FDF9F1 100%);
+    }
+    .pack-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pack-price-free {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--teal);
+    }
+    .pack-price-strike {
+      text-decoration: line-through;
+      color: var(--muted);
+      font-weight: 600;
+      margin-left: 4px;
+      font-size: 12px;
+    }
+    .pack-item h4 {
+      margin: 0;
+      font-size: 16.5px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+    .pack-item p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-body);
+      line-height: 1.48;
+    }
+    .msg-err {
+      max-width: 920px;
+      margin: 16px auto 0;
+      background: var(--coral-soft);
+      border: 1px solid rgba(200, 121, 103, 0.42);
+      color: #7A3B2E;
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      text-align: center;
+    }
+    .bulk-coming-note {
+      max-width: 920px;
+      margin: 22px auto 0;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* FAQ */
+    .faq-section { padding: 80px 0; }
+    .faq-layout {
+      display: grid;
+      grid-template-columns: 0.78fr 1.22fr;
+      gap: 44px;
+      align-items: start;
+    }
+    .faq-intro h2 {
+      margin: 0 0 12px;
+      font-size: clamp(27px, 3vw, 36px);
+      line-height: 1.15;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+    .faq-intro p { margin: 0; font-size: 15px; color: var(--ink-body); }
+    .qna-list { display: grid; gap: 10px; }
+    .qna-item {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .qna-item.open { border-color: rgba(52, 125, 117, 0.42); box-shadow: var(--shadow-sm); }
+    .qna-btn {
+      width: 100%;
+      background: transparent;
+      border: 0;
+      color: var(--navy);
+      padding: 18px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+    }
+    .qna-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background: var(--cream);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      color: var(--teal);
+      font-weight: 800;
+      transition: transform 0.3s ease;
+    }
+    .qna-item.open .qna-icon { transform: rotate(45deg); background: var(--teal-soft); }
+    .qna-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.32s ease; }
+    .qna-item.open .qna-body { grid-template-rows: 1fr; }
+    .qna-inner { overflow: hidden; }
+    .qna-inner p { margin: 0; padding: 0 20px 18px; font-size: 14px; color: var(--ink-body); line-height: 1.65; }
+
+    /* Footer */
+    .site-footer {
+      background: var(--cream);
+      border-top: 1px solid var(--border);
+      padding: 36px 0 28px;
+    }
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+    .footer-brand strong {
+      display: block;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+    .footer-brand span { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .footer-links { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+    .footer-links a { color: var(--ink-body); text-decoration: none; font-size: 13.5px; font-weight: 600; }
+    .footer-links a:hover { color: var(--teal); }
+    .admin-subtle { font-size: 11px !important; color: var(--muted) !important; opacity: 0.45; }
+    .admin-subtle:hover { opacity: 0.9; }
+
+    @media (max-width: 960px) {
+      .header-nav { display: none; }
+      .mobile-menu-btn { display: inline-flex; }
+      .hero-section { padding: 28px 0 54px; }
+      .hero-grid {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto auto;
+        grid-template-areas: "head" "visual" "actions";
+        gap: 24px;
+      }
+      .hero-head { padding-top: 0; }
+      .editorial-split, .qr-types-grid, .society-hub-grid, .faq-layout, .optional-meta-card {
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+      .steps-track { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .container { padding-left: 16px; padding-right: 16px; }
+      .header-inner { min-height: 62px; }
+      .brand-wordmark { font-size: 18px; }
+      .brand-tag { display: none; }
+      .btn-header { padding: 8px 12px; font-size: 12px; }
+      .btn-header-cta { display: none; }
+      .hero-head h1 { font-size: 30px; }
+      .hero-cta-row { flex-direction: column; align-items: stretch; }
+      .hero-cta-row .btn { width: 100%; }
+      .campaign-overlay-stack { grid-template-columns: 1fr; }
+      .story-section, .two-qrs-section, .how-section, .hub-section, .faq-section { padding: 54px 0; }
+      .steps-track { grid-template-columns: 1fr; }
+      .hub-col { padding: 18px 15px; border-radius: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/society" class="brand" aria-label="AROHA for Societies">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" stroke="#D5A968" stroke-width="2"/>
+            <rect x="14" y="3" width="7" height="7" rx="1.5" stroke="#FFFFFF" stroke-width="2"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.5" stroke="#FFFFFF" stroke-width="2"/>
+            <path d="M17.5 21.5c-2.5-1.7-4-3.1-4-4.8a2.2 2.2 0 0 1 4-1.2 2.2 2.2 0 0 1 4 1.2c0 1.7-1.5 3.1-4 4.8z" fill="#C87967"/>
+          </svg>
+        </span>
+        <span class="brand-text-wrap">
+          <span class="brand-wordmark">AROHA</span>
+          <span class="brand-tag">Societies</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="Society navigation">
+        <a href="#why-society">Why Societies</a>
+        <a href="#two-qrs">Permanent &amp; Temporary</a>
+        <a href="#how-society-works">How It Works</a>
+        <a href="#society-get-qr">Get Free QRs</a>
+        <a href="#society-faq">FAQs</a>
+      </nav>
+
+      <div class="header-actions">
+        <a href="/" class="btn btn-outline btn-header">For Individuals</a>
+        <a href="#society-get-qr" class="btn btn-teal btn-header btn-header-cta">Get Free QRs</a>
+        <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="mobileDrawer">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7"/>
+            <line x1="4" y1="12" x2="20" y2="12"/>
+            <line x1="4" y1="17" x2="20" y2="17"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="mobileDrawer" class="mobile-drawer" aria-label="Mobile navigation">
+      <div class="mobile-drawer-links">
+        <a href="#why-society">Why Societies</a>
+        <a href="#two-qrs">Permanent &amp; Temporary</a>
+        <a href="#how-society-works">How It Works</a>
+        <a href="#society-get-qr" style="color:var(--teal);font-weight:800;">Get Free Society QRs →</a>
+        <a href="#society-faq">FAQs</a>
+        <a href="/">← Switch to Individual Store</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero-section">
+      <div class="container hero-grid">
+        <div class="hero-head" data-reveal>
+          <div class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            <span>FOR TIER-2 RESIDENTIAL SOCIETIES &amp; GATED COLONIES</span>
+          </div>
+          <h1>
+            ONE SIMPLE QR SYSTEM<br />
+            FOR YOUR SOCIETY PARKING.
+          </h1>
+          <p class="hero-supporting">
+            Permanent QRs for residents living inside. Temporary QRs for guests &amp; short-term visitors.
+          </p>
+        </div>
+
+        <div class="hero-visual" data-reveal>
+          <div class="campaign-stage">
+            <div class="campaign-photo-frame">
+              <img src="/images/society-hero.jpg" alt="Tier-2 Indian residential colony lane with 2-storey houses, society guard cabin, and a resident scanning a windshield QR sticker" />
+              <div class="colony-badge">Built for Gated Colonies &amp; Low-Rise Societies</div>
+            </div>
+
+            <div class="campaign-overlay-stack">
+              <div class="purpose-mini-card is-perm">
+                <div class="purpose-mini-ico" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    <path d="M9 12l2 2 4-4"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="purpose-mini-title">Permanent Resident QR</div>
+                  <div class="purpose-mini-sub">For colony residents' cars &amp; two-wheelers — stays active always.</div>
+                </div>
+              </div>
+
+              <div class="purpose-mini-card is-temp">
+                <div class="purpose-mini-ico" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/>
+                    <polyline points="12 6 12 12 16 14"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="purpose-mini-title">Temporary Visitor QR</div>
+                  <div class="purpose-mini-sub">For guests, events &amp; deliveries — auto-expires in a few hours.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-actions" data-reveal>
+          <p class="hero-desc">
+            In Tier-2 gated colonies, duplex lanes, and 2–3 storey builder-floor societies, one wrongly parked car or guest vehicle can block an entire lane. Give residents and gate guards simple scannable QRs—no app install, no heavy software, and free to test and download right now.
+          </p>
+          <div class="hero-cta-row">
+            <a href="#society-get-qr" class="btn btn-teal">GET FREE SOCIETY QRs →</a>
+            <a href="#two-qrs" class="btn btn-outline">COMPARE PERMANENT &amp; TEMPORARY</a>
+          </div>
+          <div class="hero-micro">Free to generate &amp; download · Print at any local shop · Works on any phone</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Why Tier-2 Societies -->
+    <section id="why-society" class="story-section">
+      <div class="container editorial-split">
+        <div class="editorial-photo-wrap" data-reveal>
+          <img src="/images/society-visitor.jpg" alt="Visitor scanning a temporary QR sticker on a car parked inside an Indian Tier-2 residential colony lane" />
+          <div class="editorial-caption-pill">
+            <span><strong>Zero gate-register hassle</strong> — scan the windshield sticker to reach the driver politely.</span>
+            <span style="color:var(--teal);font-weight:700;white-space:nowrap;">No App Needed</span>
+          </div>
+        </div>
+
+        <div class="story-copy" data-reveal>
+          <span class="section-label">BUILT FOR REAL COLONY LIFE</span>
+          <h2>NARROW LANES. GUESTS FOR A FEW HOURS. NO INTERCOM NEEDED.</h2>
+          <p class="story-subhead">Practical parking communication made for 2-storey colonies and local RWAs.</p>
+
+          <div class="story-paragraphs">
+            <p>Most society software is designed for giant metro towers. In Tier-2 colonies, duplex rows, and small gated societies, the real problem is simple: whose car is parked outside Gate 2, or which relative's vehicle is blocking a neighbour's driveway during a family function?</p>
+            <p>Instead of leaving private phone numbers on paper slips—or having guards walk door-to-door—each vehicle displays an AROHA QR sticker inside the windshield.</p>
+            <p>Neighbours and security guards simply scan and tap to call politely, without ever seeing the phone number printed on glass.</p>
+          </div>
+
+          <p class="closing-statement">SIMPLE FOR GUARDS. RESPECTFUL FOR RESIDENTS. SAFE FOR VISITORS.</p>
+          <a href="#society-get-qr" class="btn btn-teal">DOWNLOAD FREE TEST QRs →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Two QR Types -->
+    <section id="two-qrs" class="two-qrs-section">
+      <div class="container">
+        <div class="section-header-center" data-reveal>
+          <span class="section-label">TWO TYPES OF SOCIETY QRs</span>
+          <h2>PERMANENT FOR RESIDENTS. TEMPORARY FOR VISITORS.</h2>
+          <p>Both QR types work out of the box—download and test either one for free below.</p>
+        </div>
+
+        <div class="qr-types-grid">
+          <article class="qr-type-box is-perm" data-reveal>
+            <span class="pill pill-teal">01 · PERMANENT RESIDENT QR</span>
+            <h3>For Families Living in the Society</h3>
+            <p>Placed once inside a resident's car windshield or two-wheeler visor. Stays active long-term for both colony parking and highway travel.</p>
+            <ul class="usecase-list">
+              <li><span class="uc-mark">✓</span><span>Saves <b>Vehicle Number</b> + <b>Owner Mobile</b> + <b>Alternate Number</b></span></li>
+              <li><span class="uc-mark">✓</span><span>Includes <b>Family Emergency Contact</b> when family members travel outside</span></li>
+              <li><span class="uc-mark">✓</span><span>Guards &amp; neighbours can call anytime if a lane or gate is blocked</span></li>
+              <li><span class="uc-mark">✓</span><span>Private phone digits stay hidden on the sticker</span></li>
+            </ul>
+          </article>
+
+          <article class="qr-type-box is-temp" data-reveal>
+            <span class="pill pill-gold">02 · TEMPORARY VISITOR QR</span>
+            <h3>For Guests, Occasions &amp; Short Visits</h3>
+            <p>Handed at the society main gate or kept ready for family functions, weddings, electricians, plumbers, and short-term guests.</p>
+            <ul class="usecase-list">
+              <li><span class="uc-mark">✓</span><span>Set custom expiry on first scan: <b>1h, 2h, 4h, 8h, 12h, 24h or 48h</b></span></li>
+              <li><span class="uc-mark">✓</span><span>Once the hours end, the QR <b>automatically expires</b> — guest privacy stays protected</span></li>
+              <li><span class="uc-mark">✓</span><span>Ideal for occasional visitors who don't need a permanent sticker</span></li>
+              <li><span class="uc-mark">✓</span><span>Supports primary + optional alternate number for the visit duration</span></li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works -->
+    <section id="how-society-works" class="how-section">
+      <div class="container">
+        <div class="section-header-center" data-reveal>
+          <span class="section-label">HOW A SOCIETY USES IT</span>
+          <h2>READY IN MINUTES — ZERO HARDWARE REQUIRED.</h2>
+          <p>Works with any smartphone camera and any local printer.</p>
+        </div>
+
+        <div class="steps-track">
+          <div class="step-card" data-reveal>
+            <div class="step-num-badge">01</div>
+            <h3>Download Free QRs</h3>
+            <p>Choose Permanent (for residents) or Temporary (for visitors) below and download PNG, SVG, or A4 print sheets.</p>
+          </div>
+          <div class="step-card" data-reveal>
+            <div class="step-num-badge">02</div>
+            <h3>Print at Office or Local Shop</h3>
+            <p>Print on sticker sheets for residents, or on simple cards/slips to keep at your society's guard cabin.</p>
+          </div>
+          <div class="step-card" data-reveal>
+            <div class="step-num-badge">03</div>
+            <h3>First Scan Activates</h3>
+            <p>Resident scans once to save vehicle + family numbers. A visitor or guard scans to enter phone + hours (e.g., 4h).</p>
+          </div>
+          <div class="step-card" data-reveal>
+            <div class="step-num-badge">04</div>
+            <h3>Anyone Scans to Call</h3>
+            <p>Whenever a vehicle blocks a lane or gate, any neighbour or guard scans the QR and taps to call politely.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Free Society QR Download & Testing Hub -->
+    <section id="society-get-qr" class="hub-section">
+      <div class="container">
+        <div class="section-header-center" data-reveal>
+          <span class="section-label">FREE SOCIETY QR CENTER</span>
+          <h2>TEST &amp; DOWNLOAD SOCIETY QRs FREE</h2>
+          <p>Pick Permanent or Temporary QRs below — instant PNG, SVG &amp; ready-to-print A4 sheet with zero payment.</p>
+        </div>
+
+        <div class="free-access-banner" role="status" data-reveal>
+          <span class="free-access-badge">100% Free for Societies</span>
+          <span>No payment or approval needed — generate testing QRs or resident/visitor packs right now.</span>
+        </div>
+
+        <div class="optional-meta-card" data-reveal>
+          <div class="field-group">
+            <label for="socName">Society / Colony Name (Optional)</label>
+            <input id="socName" placeholder="e.g. Shanti Niketan Colony, Dehradun" autocomplete="organization" />
+          </div>
+          <div class="field-group">
+            <label for="socPhone">Your Mobile Number (Optional)</label>
+            <input id="socPhone" type="tel" placeholder="10-digit mobile for order reference" autocomplete="tel" />
+          </div>
+        </div>
+
+        <div class="society-hub-grid" data-reveal>
+          <!-- Permanent Column -->
+          <div class="hub-col">
+            <div class="hub-col-head">
+              <div>
+                <span class="pill pill-teal">PERMANENT · NO EXPIRY</span>
+                <h3>Resident Permanent QRs</h3>
+                <p>For colony residents' cars &amp; two-wheelers. Includes vehicle number &amp; family emergency contact.</p>
+              </div>
+            </div>
+            <div id="permList" style="display:grid;gap:12px;"></div>
+          </div>
+
+          <!-- Temporary Column -->
+          <div class="hub-col">
+            <div class="hub-col-head">
+              <div>
+                <span class="pill pill-gold">TEMPORARY · AUTO-EXPIRING</span>
+                <h3>Visitor &amp; Occasion Temporary QRs</h3>
+                <p>For guests, functions &amp; service visits. Auto-expires after chosen hours (1h–48h).</p>
+              </div>
+            </div>
+            <div id="tempList" style="display:grid;gap:12px;"></div>
+          </div>
+        </div>
+
+        <div id="socErr"></div>
+        <div class="bulk-coming-note">
+          Need 100+ custom bulk QRs in one PDF later? Test Permanent &amp; Temporary QRs free here first — bulk ordering can be added anytime.
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQs -->
+    <section id="society-faq" class="faq-section">
+      <div class="container faq-layout">
+        <div class="faq-intro" data-reveal>
+          <span class="section-label">SOCIETY FAQs</span>
+          <h2>Common questions from colony secretaries &amp; guards.</h2>
+          <p>Everything you need to know about using AROHA in a Tier-2 residential colony or gated society.</p>
+        </div>
+        <div class="qna-list" id="societyFaq" data-reveal></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <strong>AROHA · Societies</strong>
+        <span>Simple parking care for Tier-2 Indian residential colonies. © <span id="yrSpan">2026</span> AROHA.</span>
+      </div>
+      <nav class="footer-links" aria-label="Footer navigation">
+        <a href="/">For Individuals</a>
+        <a href="#why-society">Why Societies</a>
+        <a href="#two-qrs">Permanent &amp; Temporary</a>
+        <a href="#society-get-qr">Get Free QRs</a>
+        <a href="/admin" class="admin-subtle" title="Store Admin">admin</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById('yrSpan').textContent = String(new Date().getFullYear());
+    const esc = (s) =>
+      String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    const mobileDrawer = document.getElementById('mobileDrawer');
+    mobileMenuBtn.onclick = () => {
+      const open = mobileDrawer.classList.toggle('open');
+      mobileMenuBtn.setAttribute('aria-expanded', String(open));
+    };
+    mobileDrawer.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => {
+        mobileDrawer.classList.remove('open');
+        mobileMenuBtn.setAttribute('aria-expanded', 'false');
+      });
+    });
+
+    const revealEls = document.querySelectorAll('[data-reveal]');
+    if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              io.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.08 }
+      );
+      revealEls.forEach((el) => io.observe(el));
+    } else {
+      revealEls.forEach((el) => el.classList.add('is-visible'));
+    }
+
+    const SOCIETY_FAQS = [
+      {
+        q: 'How is the Permanent QR different from the Temporary Visitor QR?',
+        a: 'A Permanent QR is meant for people living in the society — it saves the vehicle number, owner mobile, alternate number, and a family emergency contact with no expiry. A Temporary QR is meant for guests, functions, or service vehicles — the visitor or guard enters a mobile number and picks expiry hours (1h to 48h), after which the QR automatically expires.'
+      },
+      {
+        q: 'How do we test both QR types right now?',
+        a: 'Under "Free Society QR Center" above, click "Test 1 Permanent QR (Free)" or "Test 1 Temporary QR (Free)". Your Order Hub opens immediately where you can download the sticker or tap "Save Contacts" to test activation and calling right on your phone.'
+      },
+      {
+        q: 'Do guards or visitors need to download any mobile app?',
+        a: 'No app is required. Anyone with a standard Android or iPhone camera can scan the QR sticker to open the contact options in their phone browser.'
+      },
+      {
+        q: 'Are resident and guest phone numbers safe?',
+        a: 'Yes. Phone numbers are never printed on the windshield sticker, and Temporary Visitor QRs automatically expire once the set hours finish so the guest can no longer be called through that pass.'
+      },
+      {
+        q: 'Can we print these QRs on normal paper or sticker sheets at a local shop?',
+        a: 'Yes. Every pack gives you high-resolution PNG, SVG, and a ready-to-print A4 sheet. Residents can stick permanent ones inside their windshield, and guards can keep temporary visitor passes printed on laminated slips or paper cards at the gate.'
+      }
+    ];
+
+    function renderFaq() {
+      const container = document.getElementById('societyFaq');
+      container.innerHTML = SOCIETY_FAQS.map(
+        (item, i) => `
+          <div class="qna-item ${i === 0 ? 'open' : ''}">
+            <button type="button" class="qna-btn" aria-expanded="${i === 0 ? 'true' : 'false'}">
+              <span>${esc(item.q)}</span>
+              <span class="qna-icon" aria-hidden="true">+</span>
+            </button>
+            <div class="qna-body">
+              <div class="qna-inner"><p>${esc(item.a)}</p></div>
+            </div>
+          </div>`
+      ).join('');
+      container.querySelectorAll('.qna-btn').forEach((btn) => {
+        btn.onclick = () => {
+          const item = btn.closest('.qna-item');
+          const wasOpen = item.classList.contains('open');
+          container.querySelectorAll('.qna-item').forEach((el) => {
+            el.classList.remove('open');
+            const b = el.querySelector('.qna-btn');
+            if (b) b.setAttribute('aria-expanded', 'false');
+          });
+          if (!wasOpen) {
+            item.classList.add('open');
+            btn.setAttribute('aria-expanded', 'true');
+          }
+        };
+      });
+    }
+    renderFaq();
+
+    function resolveTrafficSource() {
+      try {
+        const sp = new URLSearchParams(window.location.search);
+        const qSrc = sp.get('utm_source') || sp.get('src') || sp.get('ref') || sp.get('source');
+        if (qSrc) {
+          return qSrc.trim().toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 60) || 'society';
+        }
+      } catch {
+        // ignore
+      }
+      return 'society';
+    }
+
+    const trafficSource = resolveTrafficSource();
+
+    function renderSocietyPack(b) {
+      const isTemp = b.qrType === 'temporary';
+      const isTest = Boolean(b.isTest);
+      const pillCls = isTemp ? 'pill-gold' : 'pill-teal';
+      const btnCls = isTest ? (isTemp ? 'btn-amber' : 'btn-teal') : 'btn-navy';
+      const oldPriceHtml = b.priceInr > 0 ? `<span class="pack-price-strike">₹${Number(b.priceInr).toLocaleString('en-IN')}</span>` : '';
+      const btnLabel = isTest
+        ? `Test 1 ${isTemp ? 'Temporary' : 'Permanent'} QR (Free) →`
+        : `Download ${b.quantity} ${isTemp ? 'Temporary' : 'Permanent'} QRs (Free) →`;
+
+      return `
+        <div class="pack-item ${isTest ? 'is-test-item' : ''} ${isTemp ? 'is-temp-col' : ''}">
+          <div class="pack-item-top">
+            <span class="pill ${pillCls}">${esc(b.badge)}</span>
+            <span class="pack-price-free">FREE ${oldPriceHtml}</span>
+          </div>
+          <h4>${esc(b.name)}</h4>
+          <p>${esc(b.subtitle)}</p>
+          <button type="button" class="btn ${btnCls} btn-full js-soc-btn" data-bid="${esc(b.id)}">
+            ${btnLabel}
+          </button>
+        </div>`;
+    }
+
+    async function claimSocietyPack(bundleId, btnEl) {
+      const errEl = document.getElementById('socErr');
+      errEl.innerHTML = '';
+      const origText = btnEl.textContent;
+      document.querySelectorAll('.js-soc-btn').forEach((b) => { b.disabled = true; });
+      btnEl.textContent = 'Generating Free QR...';
+
+      try {
+        const societyName = document.getElementById('socName').value.trim();
+        const customerPhone = document.getElementById('socPhone').value.trim();
+        const res = await fetch('/api/orders/checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            bundleId,
+            customNote: societyName,
+            customerName: societyName || 'Society Admin',
+            customerPhone,
+            trafficSource,
+          }),
+        });
+        const j = await res.json();
+        if (!res.ok) throw new Error(j.error || 'Could not generate QR right now');
+        window.location.href = j.orderUrl;
+      } catch (err) {
+        errEl.innerHTML = `<div class="msg-err">${esc(err.message)}</div>`;
+        document.querySelectorAll('.js-soc-btn').forEach((b) => { b.disabled = false; });
+        btnEl.textContent = origText;
+      }
+    }
+
+    async function loadSocietyBundles() {
+      const res = await fetch('/api/society/bundles');
+      const data = await res.json();
+      const list = data.bundles || [];
+      const perm = list.filter((b) => b.tierGroup === 'permanent');
+      const temp = list.filter((b) => b.tierGroup === 'temporary');
+
+      document.getElementById('permList').innerHTML = perm.map(renderSocietyPack).join('');
+      document.getElementById('tempList').innerHTML = temp.map(renderSocietyPack).join('');
+
+      document.querySelectorAll('.js-soc-btn').forEach((btn) => {
+        btn.onclick = () => claimSocietyPack(btn.dataset.bid, btn);
+      });
+    }
+
+    loadSocietyBundles();
+  </script>
+</body>
+</html>

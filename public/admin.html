@@ -245,7 +245,7 @@
       document.getElementById('statsGrid').innerHTML = `
         <div class="stat"><div class="k">Pending Approval</div><div class="v" style="color:${pendingCount ? '#fbbf24' : 'var(--muted)'};">${pendingCount}</div></div>
         <div class="stat"><div class="k">Approved Revenue</div><div class="v" style="color:var(--lime);">₹${esc(d.stats.revenueInr || '0.00')}</div></div>
-        <div class="stat"><div class="k">Paid / Free Orders</div><div class="v">${d.stats.approvedPaidOrders || 0} <span style="font-size:12px;color:var(--muted);font-weight:600;">(+${d.stats.freeCouponOrders || 0} coupon${d.stats.freeOpenOrders ? `, +${d.stats.freeOpenOrders} free` : ''})</span></div></div>
+        <div class="stat"><div class="k">Paid / Free Orders</div><div class="v">${d.stats.approvedPaidOrders || 0} <span style="font-size:12px;color:var(--muted);font-weight:600;">(+${d.stats.freeCouponOrders || 0} coupon${d.stats.freeOpenOrders ? `, +${d.stats.freeOpenOrders} free` : ''}${d.stats.societyFreeOrders ? `, +${d.stats.societyFreeOrders} society` : ''})</span></div></div>
         <div class="stat"><div class="k">Active QRs</div><div class="v" style="color:var(--lime);">${d.stats.activeQrs} <span style="font-size:12px;color:var(--muted);font-weight:600;">/ ${d.stats.totalQrs}</span></div></div>
         <div class="stat"><div class="k">Calls</div><div class="v">${d.stats.totalCalls}</div></div>
         <div class="stat"><div class="k">Website Visitors</div><div class="v" style="color:var(--electric-soft);">${d.stats.totalVisits || 0} <span style="font-size:12px;color:var(--muted);font-weight:600;">(${d.stats.uniqueVisitors || 0} unique)</span></div></div>
