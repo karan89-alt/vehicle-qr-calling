@@ -829,9 +829,10 @@ function renderStickerPng(scanUrl, { qrType = 'permanent' } = {}) {
   drawPixelTextPng(pixels, W, H, accessWord, 448, 326, 3.6, 3.9, bAng, bCx, bCy, [255, 243, 161], [255, 212, 71], [59, 22, 2]);
   drawPixelTextPng(pixels, W, H, 'ACCESS', 448, 362, 3.8, 4.1, bAng, bCx, bCy, [255, 243, 161], [255, 212, 71], [59, 22, 2]);
 
-  // Retro DeLorean Sports Car Silhouette (filled body so grid lines don't bleed through)
-  fillRoundRect(pixels, W, H, 162, 624, 280, 30, 8, 42, 30, 96);
-  fillRoundRect(pixels, W, H, 224, 602, 168, 28, 6, 99, 102, 241);
+  // Retro DeLorean Sports Car Silhouette (filled body inside roof & hull bounds)
+  fillRoundRect(pixels, W, H, 168, 632, 266, 22, 6, 42, 30, 96);
+  fillRoundRect(pixels, W, H, 268, 603, 114, 24, 4, 99, 102, 241);
+  fillRoundRect(pixels, W, H, 214, 620, 206, 16, 4, 99, 102, 241);
   const carPts = [[158, 642], [172, 630], [228, 622], [278, 600], [372, 600], [426, 622], [444, 628], [444, 650], [420, 656], [180, 656], [158, 650], [158, 642]];
   drawPolyline(pixels, W, H, carPts, 2.0, 165, 180, 252);
   drawPolyline(pixels, W, H, [[238, 622], [280, 605], [342, 605], [342, 624], [238, 624]], 1.4, 56, 189, 248);
