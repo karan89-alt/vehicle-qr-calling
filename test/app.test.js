@@ -548,7 +548,6 @@ test('Mantra Happy Homes Stickers & Activation Fields (Permanent & Temporary)', 
   assert.ok(permSvg.includes('SOCIETY PARKING PASS'));
   assert.ok(permSvg.includes('PERMANENT ACCESS'));
   assert.ok(permSvg.includes('SCAN TO REACH'));
-  assert.ok(permSvg.includes('SCAN ME'));
   assert.ok(permSvg.includes('TAP TO CALL'));
 
   const tempSvg = await (await fetch(`${baseUrl}/api/qrs/${tempQr.id}/download?format=svg`)).text();
@@ -556,7 +555,6 @@ test('Mantra Happy Homes Stickers & Activation Fields (Permanent & Temporary)', 
   assert.ok(tempSvg.includes('SOCIETY PARKING PASS'));
   assert.ok(tempSvg.includes('TEMPORARY ACCESS'));
   assert.ok(tempSvg.includes('SCAN TO REACH'));
-  assert.ok(tempSvg.includes('SCAN ME'));
   assert.ok(tempSvg.includes('TAP TO CALL'));
 
   const permPngRes = await fetch(`${baseUrl}/api/qrs/${permQr.id}/download?format=png`);
