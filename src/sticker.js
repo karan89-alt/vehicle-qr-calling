@@ -1,16 +1,25 @@
 const zlib = require('node:zlib');
 const QRCode = require('qrcode');
 
-function buildQrPath(modules, offsetX, offsetY, size) {
+function isFinderModule(r, c, count) {
+  const inTop = r < 7;
+  const inBot = r >= count - 7;
+  const inLeft = c < 7;
+  const inRight = c >= count - 7;
+  return (inTop && inLeft) || (inTop && inRight) || (inBot && inLeft);
+}
+
+function buildQrDataPath(modules, offsetX, offsetY, size) {
   const count = modules.size;
   const cell = size / count;
   let d = '';
   for (let r = 0; r < count; r += 1) {
     for (let c = 0; c < count; c += 1) {
+      if (isFinderModule(r, c, count)) continue;
       if (modules.get(r, c)) {
         const x = (offsetX + c * cell).toFixed(2);
         const y = (offsetY + r * cell).toFixed(2);
-        const w = (cell + 0.04).toFixed(2);
+        const w = (cell + 0.05).toFixed(2);
         d += `M${x},${y}h${w}v${w}h-${w}z`;
       }
     }
@@ -18,154 +27,345 @@ function buildQrPath(modules, offsetX, offsetY, size) {
   return d;
 }
 
+function renderApertureFinderEyeSvg(x, y, eyeSize) {
+  const cx = (x + eyeSize / 2).toFixed(2);
+  const cy = (y + eyeSize / 2).toFixed(2);
+  const outerPad = (eyeSize / 7) * 1.05;
+  const whiteSize = eyeSize - outerPad * 2;
+  const innerR = ((eyeSize / 7) * 1.55).toFixed(2);
+  const bladeR = ((eyeSize / 7) * 1.15).toFixed(2);
+  const rxOuter = (eyeSize * 0.16).toFixed(2);
+  const rxWhite = (whiteSize * 0.14).toFixed(2);
+
+  // Preserve 7x7 dark border + 5x5 pure white gap + 3x3 dark core with golden shutter iris
+  return `
+    <g>
+      <rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${eyeSize.toFixed(2)}" height="${eyeSize.toFixed(2)}" rx="${rxOuter}" fill="#0f2234"/>
+      <rect x="${(x + 1.5).toFixed(2)}" y="${(y + 1.5).toFixed(2)}" width="${(eyeSize - 3).toFixed(2)}" height="${(eyeSize - 3).toFixed(2)}" rx="${rxOuter}" fill="none" stroke="#d4a459" stroke-width="1.4" stroke-opacity="0.72"/>
+      <rect x="${(x + outerPad).toFixed(2)}" y="${(y + outerPad).toFixed(2)}" width="${whiteSize.toFixed(2)}" height="${whiteSize.toFixed(2)}" rx="${rxWhite}" fill="#ffffff"/>
+      <circle cx="${cx}" cy="${cy}" r="${innerR}" fill="#0f2234"/>
+      <circle cx="${cx}" cy="${cy}" r="${(Number(innerR) - 1.2).toFixed(2)}" fill="none" stroke="url(#goldBright)" stroke-width="2.1"/>
+      <g stroke="#e4b75d" stroke-width="1.45" stroke-linecap="round" opacity="0.92">
+        <line x1="${cx}" y1="${(Number(cy) - Number(bladeR)).toFixed(2)}" x2="${(Number(cx) + Number(bladeR) * 0.52).toFixed(2)}" y2="${(Number(cy) - Number(bladeR) * 0.15).toFixed(2)}"/>
+        <line x1="${(Number(cx) + Number(bladeR) * 0.86).toFixed(2)}" y1="${(Number(cy) - Number(bladeR) * 0.5).toFixed(2)}" x2="${(Number(cx) + Number(bladeR) * 0.15).toFixed(2)}" y2="${(Number(cy) + Number(bladeR) * 0.5).toFixed(2)}"/>
+        <line x1="${(Number(cx) + Number(bladeR) * 0.86).toFixed(2)}" y1="${(Number(cy) + Number(bladeR) * 0.5).toFixed(2)}" x2="${(Number(cx) - Number(bladeR) * 0.35).toFixed(2)}" y2="${(Number(cy) + Number(bladeR) * 0.42).toFixed(2)}"/>
+        <line x1="${cx}" y1="${(Number(cy) + Number(bladeR)).toFixed(2)}" x2="${(Number(cx) - Number(bladeR) * 0.52).toFixed(2)}" y2="${(Number(cy) + Number(bladeR) * 0.15).toFixed(2)}"/>
+        <line x1="${(Number(cx) - Number(bladeR) * 0.86).toFixed(2)}" y1="${(Number(cy) + Number(bladeR) * 0.5).toFixed(2)}" x2="${(Number(cx) - Number(bladeR) * 0.15).toFixed(2)}" y2="${(Number(cy) - Number(bladeR) * 0.5).toFixed(2)}"/>
+        <line x1="${(Number(cx) - Number(bladeR) * 0.86).toFixed(2)}" y1="${(Number(cy) - Number(bladeR) * 0.5).toFixed(2)}" x2="${(Number(cx) + Number(bladeR) * 0.35).toFixed(2)}" y2="${(Number(cy) - Number(bladeR) * 0.42).toFixed(2)}"/>
+      </g>
+      <circle cx="${cx}" cy="${cy}" r="${(Number(bladeR) * 0.34).toFixed(2)}" fill="#0f2234" stroke="#f5dc9b" stroke-width="1.2"/>
+    </g>`;
+}
+
+function renderArtDecoCornerSvg(transform) {
+  return `
+    <g transform="${transform}" stroke="#d9b15e" fill="none" stroke-linecap="square">
+      <path d="M16 74 V16 H74" stroke-width="2.4"/>
+      <path d="M23 64 V23 H64" stroke-width="1.4" stroke-opacity="0.85"/>
+      <path d="M16 44 H34 V16" stroke-width="1.3" stroke-opacity="0.7"/>
+      <path d="M23 23 L48 48" stroke-width="1.4" stroke-opacity="0.8"/>
+      <rect x="29" y="29" width="12" height="12" stroke-width="1.2" stroke-opacity="0.85"/>
+      <polygon points="48,48 53,45 55,50 50,53" fill="#f5dc9b" stroke="none"/>
+    </g>`;
+}
+
+function renderSideDecoWingSvg(xCenter, mirror = false) {
+  const dir = mirror ? -1 : 1;
+  return `
+    <g transform="translate(${xCenter}, 340) scale(${dir}, 1)" fill="none" stroke="#c89e4e">
+      <!-- Vertical circuit/Art-Deco stems -->
+      <path d="M0 -88 V-32 L14 -18 V18 L0 32 V88" stroke-width="1.3" stroke-opacity="0.75"/>
+      <path d="M-12 -64 V-24 L-2 -14" stroke-width="1.1" stroke-opacity="0.55"/>
+      <path d="M-12 64 V24 L-2 14" stroke-width="1.1" stroke-opacity="0.55"/>
+      <path d="M14 -56 V-28 L24 -18" stroke-width="1.0" stroke-opacity="0.55"/>
+      <path d="M14 56 V28 L24 18" stroke-width="1.0" stroke-opacity="0.55"/>
+      <circle cx="0" cy="-91" r="2.6" fill="#d9b15e" stroke="none"/>
+      <circle cx="0" cy="91" r="2.6" fill="#d9b15e" stroke="none"/>
+      <circle cx="-12" cy="-67" r="2.2" fill="#d9b15e" stroke="none"/>
+      <circle cx="-12" cy="67" r="2.2" fill="#d9b15e" stroke="none"/>
+      <circle cx="14" cy="-59" r="2.0" fill="#d9b15e" stroke="none"/>
+      <circle cx="14" cy="59" r="2.0" fill="#d9b15e" stroke="none"/>
+      <!-- Nested Art Deco Diamonds -->
+      <polygon points="0,-28 24,0 0,28 -24,0" stroke-width="1.5" stroke-opacity="0.9"/>
+      <polygon points="0,-18 15,0 0,18 -15,0" stroke-width="1.2" stroke-opacity="0.8"/>
+      <polygon points="0,-8 7,0 0,8 -7,0" fill="#d9b15e" fill-opacity="0.4" stroke-width="1"/>
+      <line x1="24" y1="0" x2="36" y2="0" stroke-width="1.4" stroke-opacity="0.85"/>
+    </g>`;
+}
+
 /**
- * Designed Mantra Happy Homes Windshield & Visitor Sticker SVG (NO QR ID printed on sticker):
- * Royal Navy (#102638), Champagne Gold (#D4A459), Warm Ivory (#FAF6ED), Care Teal (#267A71),
- * Warm Amber (#C47412), and Soft Coral (#C87562).
+ * Art Deco Luxury Mantra Happy Homes Windshield & Visitor Sticker SVG (600x800).
+ * Matches the Royal Midnight Navy, Champagne Gold, Warm Ivory, Octagonal SCAN ME Frame,
+ * Winged Access Ribbon, and Golden Car Silhouette layout.
  */
 function renderStickerSvg(scanUrl, { qrType = 'permanent' } = {}) {
   const isTemp = qrType === 'temporary';
   const qr = QRCode.create(scanUrl, { errorCorrectionLevel: 'M' });
-  const qrPath = buildQrPath(qr.modules, 169, 213, 262);
+  const count = qr.modules.size;
+  const qrSize = 228;
+  const qrOffsetX = 186;
+  const qrOffsetY = 226;
+  const cell = qrSize / count;
+  const eyeSize = cell * 7;
+
+  const qrDataPath = buildQrDataPath(qr.modules, qrOffsetX, qrOffsetY, qrSize);
+  const topLeftEye = renderApertureFinderEyeSvg(qrOffsetX, qrOffsetY, eyeSize);
+  const topRightEye = renderApertureFinderEyeSvg(qrOffsetX + (count - 7) * cell, qrOffsetY, eyeSize);
+  const bottomLeftEye = renderApertureFinderEyeSvg(qrOffsetX, qrOffsetY + (count - 7) * cell, eyeSize);
 
   const accessText = isTemp ? 'TEMPORARY ACCESS' : 'PERMANENT ACCESS';
-  const frameTint = isTemp ? '#FDF4E3' : '#EAF4F2';
-  const frameAccent = isTemp ? '#C47412' : '#267A71';
-  const ribbonGradId = isTemp ? 'tempRibbon' : 'permRibbon';
-  const ribbonStroke = isTemp ? '#FCE3AD' : '#D4A459';
-  const footTag = isTemp
-    ? 'MANTRA HAPPY HOMES · VISITOR PASS · AUTO-EXPIRING'
-    : 'MANTRA HAPPY HOMES · RESIDENT PASS · NO APP NEEDED';
-  const footTagColor = isTemp ? '#9E5B0B' : '#1F6A62';
-
-  const accessIcon = isTemp
-    ? `<g transform="translate(134, 518)" stroke="#FFF4D6" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none">
-        <circle cx="12" cy="12" r="9.5"/>
-        <polyline points="12 7 12 12 15.5 14"/>
-      </g>`
-    : `<g transform="translate(134, 518)" stroke="#FCE8B6" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none">
-        <path d="M12 21s7-3.5 7-8.8V5.6L12 3 5 5.6v6.6C5 17.5 12 21 12 21z"/>
-        <polyline points="9 12 11.2 14.2 15.4 9.8"/>
-      </g>`;
+  const plaqueGrad = isTemp ? 'tempPlaque' : 'permPlaque';
+  const footLine2 = isTemp
+    ? 'MANTRA HAPPY HOMES • VISITOR PASS • AUTO-EXPIRING'
+    : 'MANTRA HAPPY HOMES • RESIDENT PASS • NO APP NEEDED';
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
+  <title>Mantra Happy Homes — ${accessText}</title>
   <defs>
-    <linearGradient id="cardBg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#fcf9f2"/>
-      <stop offset="100%" stop-color="#f3ecde"/>
+    <linearGradient id="navyBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#081624"/>
+      <stop offset="50%" stop-color="#102940"/>
+      <stop offset="100%" stop-color="#091828"/>
     </linearGradient>
-    <linearGradient id="navyTop" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0d2030"/>
-      <stop offset="52%" stop-color="#193b54"/>
-      <stop offset="100%" stop-color="#102739"/>
+    <radialGradient id="topGlow" cx="50%" cy="55%" r="55%">
+      <stop offset="0%" stop-color="#224a6b" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#091828" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="creamPanel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fcf8ee"/>
+      <stop offset="50%" stop-color="#f7efde"/>
+      <stop offset="100%" stop-color="#efe3c9"/>
     </linearGradient>
-    <linearGradient id="goldText" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#f9e6b8"/>
-      <stop offset="50%" stop-color="#dfa952"/>
-      <stop offset="100%" stop-color="#f7e1aa"/>
+    <radialGradient id="qrGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="65%" stop-color="#fdf7e7" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#efe3c9" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="goldBright" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f7e2a8"/>
+      <stop offset="30%" stop-color="#dfaf57"/>
+      <stop offset="50%" stop-color="#fff2c9"/>
+      <stop offset="72%" stop-color="#d29c42"/>
+      <stop offset="100%" stop-color="#f5dc99"/>
     </linearGradient>
-    <linearGradient id="permRibbon" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#1c685f"/>
-      <stop offset="100%" stop-color="#2d8479"/>
+    <linearGradient id="goldVert" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff0c0"/>
+      <stop offset="55%" stop-color="#d7a349"/>
+      <stop offset="100%" stop-color="#a87626"/>
     </linearGradient>
-    <linearGradient id="tempRibbon" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#aa5c09"/>
-      <stop offset="100%" stop-color="#db8519"/>
+    <linearGradient id="pillSteel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#293d50"/>
+      <stop offset="50%" stop-color="#192837"/>
+      <stop offset="100%" stop-color="#0f1b26"/>
     </linearGradient>
-    <linearGradient id="ownerBox" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#2e7c73"/>
-      <stop offset="100%" stop-color="#1e5c55"/>
+    <linearGradient id="silverBezel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4e5d6c"/>
+      <stop offset="25%" stop-color="#dbe4ec"/>
+      <stop offset="50%" stop-color="#394959"/>
+      <stop offset="75%" stop-color="#d4a459"/>
+      <stop offset="100%" stop-color="#22303e"/>
     </linearGradient>
-    <linearGradient id="familyBox" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#cc7865"/>
-      <stop offset="100%" stop-color="#a85947"/>
+    <linearGradient id="bezelInner" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f0eae0"/>
+      <stop offset="50%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e9e0cf"/>
+    </linearGradient>
+    <linearGradient id="tempPlaque" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#87480a"/>
+      <stop offset="48%" stop-color="#d48422"/>
+      <stop offset="100%" stop-color="#96500c"/>
+    </linearGradient>
+    <linearGradient id="permPlaque" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f4e47"/>
+      <stop offset="48%" stop-color="#248074"/>
+      <stop offset="100%" stop-color="#135750"/>
+    </linearGradient>
+    <linearGradient id="wingLeft" x1="1" y1="0" x2="0" y2="0">
+      <stop offset="0%" stop-color="#dfc07b" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#f8ebd0" stop-opacity="0.15"/>
+    </linearGradient>
+    <linearGradient id="wingRight" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#dfc07b" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#f8ebd0" stop-opacity="0.15"/>
     </linearGradient>
   </defs>
 
-  <!-- Luxury Die-Cut Sticker Card with Double Border & Filigree Corners -->
-  <rect x="10" y="10" width="580" height="780" rx="38" fill="url(#cardBg)" stroke="#102638" stroke-width="6"/>
-  <rect x="20" y="20" width="560" height="760" rx="31" fill="none" stroke="#d4a459" stroke-width="1.8" stroke-opacity="0.72"/>
+  <!-- Full Card Midnight Navy Canvas -->
+  <rect x="0" y="0" width="600" height="800" fill="url(#navyBg)"/>
+  <rect x="22" y="22" width="556" height="152" fill="url(#topGlow)"/>
 
-  <!-- Ornate Gold Corner Flourishes -->
-  <g stroke="#d4a459" stroke-width="2" fill="none" stroke-linecap="round">
-    <path d="M28 54 V34 Q28 28 34 28 H54"/>
-    <path d="M546 28 H566 Q572 28 572 34 V54"/>
-    <path d="M28 746 V766 Q28 772 34 772 H54"/>
-    <path d="M546 772 H566 Q572 772 572 766 V746"/>
+  <!-- Middle Warm Ivory Art Deco Panel -->
+  <rect x="22" y="172" width="556" height="394" fill="url(#creamPanel)"/>
+  <circle cx="300" cy="340" r="210" fill="url(#qrGlow)"/>
+
+  <!-- Outer & Inner Metallic Gold Double Borders -->
+  <rect x="8" y="8" width="584" height="784" fill="none" stroke="#c89e4e" stroke-width="1.4" stroke-opacity="0.75"/>
+  <rect x="16" y="16" width="568" height="768" fill="none" stroke="url(#goldBright)" stroke-width="2.2"/>
+  <rect x="22" y="22" width="556" height="756" fill="none" stroke="#d4a459" stroke-width="1" stroke-opacity="0.55"/>
+
+  <!-- Four Art Deco Stepped Corner Brackets -->
+  ${renderArtDecoCornerSvg('')}
+  ${renderArtDecoCornerSvg('translate(600, 0) scale(-1, 1)')}
+  ${renderArtDecoCornerSvg('translate(0, 800) scale(1, -1)')}
+  ${renderArtDecoCornerSvg('translate(600, 800) scale(-1, -1)')}
+
+  <!-- TOP HEADER: SOCIETY PARKING PASS + MANTRA HAPPY HOMES + PILL -->
+  <g stroke="#d4a459" stroke-width="1.2" fill="none" opacity="0.88">
+    <path d="M106 42 H152 C159 42 162 35 169 37.5 C174 39.5 170 46.5 163 46.5 C157 46.5 156 42 161 42"/>
+    <path d="M494 42 H448 C441 42 438 35 431 37.5 C426 39.5 430 46.5 437 46.5 C443 46.5 444 42 439 42"/>
+  </g>
+  <text x="300" y="46.5" text-anchor="middle" font-family="'Georgia', 'Palatino Linotype', 'Times New Roman', serif" font-size="12.5" font-weight="700" letter-spacing="2.0" fill="#f3e6c8">SOCIETY PARKING PASS</text>
+
+  <!-- Glowing 4-Point Stars Flanking Society Name -->
+  <g fill="#fff0c0">
+    <path d="M42 68 L45 78.5 L55.5 81.5 L45 84.5 L42 95 L39 84.5 L28.5 81.5 L39 78.5 Z"/>
+    <path d="M58 95 L59.4 99.5 L64 101 L59.4 102.4 L58 107 L56.6 102.4 L52 101 L56.6 99.5 Z" opacity="0.85"/>
+    <path d="M558 68 L561 78.5 L571.5 81.5 L561 84.5 L558 95 L555 84.5 L544.5 81.5 L555 78.5 Z"/>
+    <path d="M542 95 L543.4 99.5 L548 101 L543.4 102.4 L542 107 L540.6 102.4 L536 101 L540.6 99.5 Z" opacity="0.85"/>
   </g>
 
-  <!-- Top Royal Navy & Champagne Gold Society Header -->
-  <rect x="26" y="26" width="548" height="148" rx="26" fill="url(#navyTop)"/>
-  <rect x="33" y="33" width="534" height="134" rx="21" fill="none" stroke="#d4a459" stroke-width="1.4" stroke-opacity="0.52"/>
+  <!-- Society Name: MANTRA HAPPY HOMES -->
+  <text x="301.5" y="95.5" text-anchor="middle" font-family="'Georgia', 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', serif" font-size="32.5" font-weight="700" letter-spacing="0.8" fill="#040b12" opacity="0.72">MANTRA HAPPY HOMES</text>
+  <text x="300" y="94" text-anchor="middle" font-family="'Georgia', 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', serif" font-size="32.5" font-weight="700" letter-spacing="0.8" fill="url(#goldBright)">MANTRA HAPPY HOMES</text>
 
-  <!-- Subtle Gold Corner Lattice Lines inside Header -->
-  <g stroke="#d4a459" stroke-opacity="0.16" stroke-width="1.2" fill="none">
-    <circle cx="48" cy="48" r="24"/>
-    <circle cx="552" cy="48" r="24"/>
-    <line x1="78" y1="50" x2="178" y2="50"/>
-    <line x1="422" y1="50" x2="522" y2="50"/>
+  <!-- Metallic Purpose Pill -->
+  <rect x="74" y="114" width="452" height="36" rx="18" fill="url(#pillSteel)" stroke="#cbd5e1" stroke-width="1.8" stroke-opacity="0.75"/>
+  <rect x="78" y="118" width="444" height="28" rx="14" fill="none" stroke="#d4a459" stroke-width="0.9" stroke-opacity="0.5"/>
+  <text x="300" y="137" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="13" font-weight="700" letter-spacing="1.0" fill="#f8fafc">SCAN TO REACH - PARKING OR EMERGENCY</text>
+
+  <!-- Top-to-Middle Divider Bar -->
+  <line x1="22" y1="171" x2="578" y2="171" stroke="url(#goldBright)" stroke-width="2"/>
+  <line x1="22" y1="175" x2="578" y2="175" stroke="#102638" stroke-width="1.2"/>
+
+  <!-- MIDDLE PANEL SIDE GEOMETRIC WINGS -->
+  ${renderSideDecoWingSvg(66, false)}
+  ${renderSideDecoWingSvg(534, true)}
+
+  <!-- OCTAGONAL METALLIC BEZEL AROUND QR -->
+  <polygon points="146,184 454,184 476,206 476,474 454,496 146,496 124,474 124,206" fill="#0d2134" stroke="url(#silverBezel)" stroke-width="4.5"/>
+  <polygon points="151,190 449,190 469,210 469,470 449,490 151,490 131,470 131,210" fill="url(#bezelInner)" stroke="#b89149" stroke-width="1.5"/>
+  <polygon points="155,195 445,195 464,214 464,466 445,485 155,485 136,466 136,214" fill="none" stroke="#8a99a8" stroke-width="1" stroke-opacity="0.6"/>
+
+  <!-- Bezel Corner Rivets -->
+  <g fill="#1d354d" stroke="#d4a459" stroke-width="0.8">
+    <circle cx="147" cy="206" r="2.6"/>
+    <circle cx="453" cy="206" r="2.6"/>
+    <circle cx="147" cy="474" r="2.6"/>
+    <circle cx="453" cy="474" r="2.6"/>
   </g>
 
-  <!-- Eyebrow & Golden Crest -->
-  <polygon points="184,50 189,45 194,50 189,55" fill="#e8c784"/>
-  <text x="300" y="54" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="10.5" font-weight="800" letter-spacing="2.6" fill="#e8c784">SOCIETY PARKING PASS</text>
-  <polygon points="406,50 411,45 416,50 411,55" fill="#e8c784"/>
+  <!-- Top & Bottom SCAN ME Labels inside Octagonal Bezel -->
+  <g fill="#102638">
+    <polygon points="227,207 235,202 235,212"/>
+    <polygon points="237,207 245,202 245,212"/>
+    <text x="300" y="211.5" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="12.5" font-weight="900" letter-spacing="1.6">SCAN ME</text>
+    <polygon points="363,202 371,207 363,212"/>
+    <polygon points="353,202 361,207 353,212"/>
 
-  <!-- Decorated Society Name: Mantra Happy Homes -->
-  <polygon points="56,88 62,82 68,88 62,94" fill="#d4a459" opacity="0.88"/>
-  <polygon points="532,88 538,82 544,88 538,94" fill="#d4a459" opacity="0.88"/>
-  <text x="300" y="100" text-anchor="middle" font-family="'Georgia', 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', serif" font-size="37" font-weight="700" letter-spacing="0.6" fill="#07131e" opacity="0.55">Mantra Happy Homes</text>
-  <text x="300" y="98" text-anchor="middle" font-family="'Georgia', 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', serif" font-size="37" font-weight="700" letter-spacing="0.6" fill="url(#goldText)">Mantra Happy Homes</text>
-
-  <!-- Sub-header Purpose Pill -->
-  <rect x="56" y="117" width="488" height="34" rx="17" fill="rgba(255,255,255,0.10)" stroke="#d4a459" stroke-opacity="0.38" stroke-width="1"/>
-  <text x="300" y="139" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="12" font-weight="800" letter-spacing="1.4" fill="#fbf8f1">SCAN TO REACH · PARKING OR EMERGENCY</text>
-
-  <!-- Decorated QR Frame & Viewfinder Brackets -->
-  <rect x="114" y="180" width="372" height="324" rx="26" fill="${frameTint}" stroke="${frameAccent}" stroke-opacity="0.28" stroke-width="2"/>
-  <g stroke="${frameAccent}" stroke-width="6" stroke-linecap="round" fill="none">
-    <path d="M136 220 V188 H168"/>
-    <path d="M432 188 H464 V220"/>
-    <path d="M136 468 V500 H168"/>
-    <path d="M432 500 H464 V468"/>
+    <polygon points="227,474 235,469 235,479"/>
+    <polygon points="237,474 245,469 245,479"/>
+    <text x="300" y="478.5" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="12.5" font-weight="900" letter-spacing="1.6">SCAN ME</text>
+    <polygon points="363,469 371,474 363,479"/>
+    <polygon points="353,469 361,474 353,479"/>
   </g>
-  <g fill="#d4a459">
-    <circle cx="126" cy="196" r="2.6"/>
-    <circle cx="474" cy="196" r="2.6"/>
-    <circle cx="126" cy="492" r="2.6"/>
-    <circle cx="474" cy="492" r="2.6"/>
+
+  <!-- Pure White QR Square Stage + High-Contrast QR + Aperture Eyes -->
+  <rect x="172" y="218" width="256" height="244" rx="10" fill="#ffffff" stroke="#102638" stroke-opacity="0.16" stroke-width="1.2"/>
+  <path d="${qrDataPath}" fill="#0f2234"/>
+  ${topLeftEye}
+  ${topRightEye}
+  ${bottomLeftEye}
+
+  <!-- WINGED ACCESS PLAQUE DIRECTLY BELOW QR -->
+  <g>
+    <!-- Feathered Golden Wings Left & Right -->
+    <path d="M138 522 C110 518 76 510 54 504 C74 517 98 523 136 527 Z" fill="url(#wingLeft)"/>
+    <path d="M138 529 C112 529 84 524 64 520 C84 530 108 534 136 534 Z" fill="url(#wingLeft)"/>
+    <path d="M138 536 C116 539 94 538 78 535 C96 543 116 544 138 542 Z" fill="url(#wingLeft)"/>
+
+    <path d="M462 522 C490 518 524 510 546 504 C526 517 502 523 464 527 Z" fill="url(#wingRight)"/>
+    <path d="M462 529 C488 529 516 524 536 520 C516 530 492 534 464 534 Z" fill="url(#wingRight)"/>
+    <path d="M462 536 C484 539 506 538 522 535 C504 543 484 544 462 542 Z" fill="url(#wingRight)"/>
+
+    <!-- Ornate Stepped / Scalloped Access Plaque -->
+    <path d="M148 509 L282 509 Q300 502 318 509 L452 509 Q464 509 466 521 L466 539 Q464 551 452 551 L318 551 Q300 558 282 551 L148 551 Q136 551 134 539 L134 521 Q136 509 148 509 Z"
+      fill="url(#${plaqueGrad})" stroke="url(#goldBright)" stroke-width="2.4"/>
+    <path d="M151 513 L283 513 Q300 507 317 513 L449 513 Q459 513 461 523 L461 537 Q459 547 449 547 L317 547 Q300 553 283 547 L151 547 Q141 547 139 537 L139 523 Q141 513 151 513 Z"
+      fill="none" stroke="#fff2c9" stroke-width="0.9" stroke-opacity="0.55"/>
+    <circle cx="154" cy="530" r="2.5" fill="#fff2c9"/>
+    <circle cx="446" cy="530" r="2.5" fill="#fff2c9"/>
+    <text x="300" y="537" text-anchor="middle" font-family="'Georgia', 'Palatino Linotype', 'Times New Roman', serif" font-size="19.5" font-weight="700" letter-spacing="1.6" fill="#ffffff">${accessText}</text>
   </g>
-  <rect x="150" y="194" width="300" height="300" rx="18" fill="#ffffff" stroke="#102638" stroke-opacity="0.12" stroke-width="1.5"/>
-  <path d="${qrPath}" fill="#102638"/>
 
-  <!-- Access Type Ribbon Directly Below QR Code -->
-  <line x1="48" y1="530" x2="108" y2="530" stroke="#d4a459" stroke-width="2" stroke-linecap="round"/>
-  <polygon points="104,530 109,525 114,530 109,535" fill="#d4a459"/>
-  <line x1="492" y1="530" x2="552" y2="530" stroke="#d4a459" stroke-width="2" stroke-linecap="round"/>
-  <polygon points="486,530 491,525 496,530 491,535" fill="#d4a459"/>
+  <!-- Middle-to-Bottom Divider Bar -->
+  <line x1="22" y1="566" x2="578" y2="566" stroke="url(#goldBright)" stroke-width="2.4"/>
+  <line x1="22" y1="571" x2="578" y2="571" stroke="#c89e4e" stroke-width="1" stroke-opacity="0.65"/>
 
-  <rect x="118" y="508" width="364" height="44" rx="22" fill="url(#${ribbonGradId})" stroke="${ribbonStroke}" stroke-width="2"/>
-  ${accessIcon}
-  <text x="312" y="536" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="18.5" font-weight="900" letter-spacing="2.2" fill="#ffffff">${accessText}</text>
-  <polygon points="458,530 462,525 466,530 462,535" fill="#fce8b6"/>
+  <!-- BOTTOM LUXURY CAR SHOWCASE PANEL -->
+  <rect x="34" y="580" width="532" height="122" rx="10" fill="#081623" stroke="#c89e4e" stroke-width="1.3" stroke-opacity="0.72"/>
+  <rect x="40" y="586" width="520" height="110" rx="7" fill="none" stroke="#c89e4e" stroke-width="0.9" stroke-opacity="0.4"/>
 
-  <!-- Two Action Call Boxes: Call Owner | Call Family -->
-  <rect x="28" y="568" width="262" height="124" rx="22" fill="url(#ownerBox)" stroke="#d4a459" stroke-opacity="0.45" stroke-width="1.4"/>
-  <circle cx="159" cy="604" r="21" fill="#fcf9f2"/>
-  <path d="M165.8 611.5c-1.4 1.4-3.8 1.3-6.7-.2-2.7-1.4-5.7-4.3-7-7-1.4-2.9-1.6-5.3-.2-6.7l1.7-1.7c.6-.6 1.4-.5 1.9.2l2 2.6c.4.6.3 1.3-.2 1.8l-1 1c.9 1.6 2.2 3 3.8 3.8l1-1c.5-.5 1.2-.6 1.8-.2l2.6 2c.6.5.7 1.4.2 1.9l-1.9 1.8z" fill="#1e5c55"/>
-  <text x="159" y="652" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="21.5" font-weight="900" fill="#ffffff">Call Owner</text>
-  <text x="159" y="675" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#e4f4f2">Parking · Blocked Way</text>
+  <!-- Art Deco Radiating Geometric Linework Behind Car -->
+  <g stroke="#c89e4e" stroke-opacity="0.28" fill="none" stroke-width="1.1">
+    <path d="M40 696 C78 656 100 620 116 586"/>
+    <path d="M40 676 C68 644 88 614 102 586"/>
+    <path d="M40 652 C60 630 74 608 86 586"/>
+    <path d="M560 696 C522 656 500 620 484 586"/>
+    <path d="M560 676 C532 644 512 614 498 586"/>
+    <path d="M560 652 C540 630 526 608 514 586"/>
+    <polygon points="104,641 142,603 180,641 142,679"/>
+    <polygon points="116,641 142,615 168,641 142,667"/>
+    <polygon points="420,641 458,603 496,641 458,679"/>
+    <polygon points="432,641 458,615 484,641 458,667"/>
+    <line x1="58" y1="686" x2="542" y2="686" stroke-opacity="0.45"/>
+    <line x1="88" y1="692" x2="512" y2="692" stroke-opacity="0.28"/>
+  </g>
 
-  <rect x="310" y="568" width="262" height="124" rx="22" fill="url(#familyBox)" stroke="#d4a459" stroke-opacity="0.45" stroke-width="1.4"/>
-  <circle cx="441" cy="604" r="21" fill="#ffffff"/>
-  <path d="M447.8 611.5c-1.4 1.4-3.8 1.3-6.7-.2-2.7-1.4-5.7-4.3-7-7-1.4-2.9-1.6-5.3-.2-6.7l1.7-1.7c.6-.6 1.4-.5 1.9.2l2 2.6c.4.6.3 1.3-.2 1.8l-1 1c.9 1.6 2.2 3 3.8 3.8l1-1c.5-.5 1.2-.6 1.8-.2l2.6 2c.6.5.7 1.4.2 1.9l-1.9 1.8z" fill="#a85947"/>
-  <text x="441" y="652" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="21.5" font-weight="900" fill="#ffffff">Call Family</text>
-  <text x="441" y="675" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="12.5" font-weight="800" fill="#fef4f1">In Case of Accident</text>
+  <!-- Sleek Golden Line-Art Sedan Silhouette -->
+  <g fill="none" stroke="url(#goldVert)" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Main Outer Body Contour -->
+    <path d="M168 666 L160 662 C156 654 157 643 163 637 L171 633 C196 616 232 606 276 606 C322 606 356 621 384 633 L426 639 C439 642 444 650 442 661 L430 666" stroke-width="2.8"/>
+    <path d="M229 666 L367 666" stroke-width="2.6"/>
+    <!-- Window Glass Sweep & Pillar -->
+    <path d="M196 634 C222 616 254 612 288 612 C320 612 346 621 364 633 Z" stroke-width="2.1"/>
+    <line x1="278" y1="612" x2="275" y2="633" stroke-width="1.8"/>
+    <!-- Sculpted Side Door Flow Lines -->
+    <path d="M225 650 C266 641 312 643 356 652" stroke-width="1.6" stroke-opacity="0.85"/>
+    <path d="M236 658 C275 653 314 655 349 660" stroke-width="1.2" stroke-opacity="0.7"/>
+    <!-- Headlight & Taillight Accents -->
+    <path d="M412 644 L436 646 L429 652 Z" fill="#f7e2a8" stroke-width="1"/>
+    <path d="M163 644 L177 642 L173 648 Z" fill="#f7e2a8" stroke-width="1"/>
+    <!-- Front & Rear Alloy Wheels -->
+    <circle cx="204" cy="665" r="22" fill="#081623" stroke="url(#goldVert)" stroke-width="3.2"/>
+    <circle cx="204" cy="665" r="14.5" stroke-width="1.8"/>
+    <circle cx="204" cy="665" r="4.5" fill="#e6be6c" stroke="none"/>
+    <line x1="204" y1="651" x2="204" y2="679" stroke-width="1.3"/>
+    <line x1="191.5" y1="658" x2="216.5" y2="672" stroke-width="1.3"/>
+    <line x1="191.5" y1="672" x2="216.5" y2="658" stroke-width="1.3"/>
 
-  <!-- Bottom Society Strip (Zero QR ID) -->
-  <rect x="28" y="707" width="544" height="61" rx="18" fill="#ede4d3" stroke="#d4a459" stroke-opacity="0.52" stroke-width="1.2"/>
-  <text x="300" y="732" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="13.5" font-weight="800" fill="#102638">Open Camera · Scan QR · Tap to Call</text>
-  <text x="300" y="754" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="11" font-weight="800" letter-spacing="1.0" fill="${footTagColor}">${footTag}</text>
+    <circle cx="392" cy="665" r="22" fill="#081623" stroke="url(#goldVert)" stroke-width="3.2"/>
+    <circle cx="392" cy="665" r="14.5" stroke-width="1.8"/>
+    <circle cx="392" cy="665" r="4.5" fill="#e6be6c" stroke="none"/>
+    <line x1="392" y1="651" x2="392" y2="679" stroke-width="1.3"/>
+    <line x1="379.5" y1="658" x2="404.5" y2="672" stroke-width="1.3"/>
+    <line x1="379.5" y1="672" x2="404.5" y2="658" stroke-width="1.3"/>
+  </g>
+
+  <!-- Home + Keyhole Shield Badge above Car -->
+  <g transform="translate(415, 594)">
+    <circle cx="19" cy="19" r="20" fill="#0b1d2e" stroke="#d4a459" stroke-width="1.5" stroke-opacity="0.85"/>
+    <path d="M6 18 L19 7 L32 18 V30 H6 Z" fill="#d9ad56"/>
+    <circle cx="19" cy="18.5" r="2.7" fill="#0b1d2e"/>
+    <path d="M17.7 20.5 L20.3 20.5 L21.1 26.5 L16.9 26.5 Z" fill="#0b1d2e"/>
+  </g>
+
+  <!-- BOTTOM FOOTER TEXT (ZERO QR ID) -->
+  <polygon points="118,722 122,718 126,722 122,726" fill="#d4a459"/>
+  <text x="300" y="726" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="13.5" font-weight="700" letter-spacing="1.4" fill="#f3e6c8">OPEN CAMERA  •  SCAN QR  •  TAP TO CALL</text>
+  <polygon points="474,722 478,718 482,722 478,726" fill="#d4a459"/>
+
+  <line x1="66" y1="739" x2="534" y2="739" stroke="#d4a459" stroke-width="1.1" stroke-opacity="0.55"/>
+  <text x="300" y="761" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif" font-size="12" font-weight="800" letter-spacing="1.1" fill="#e8c375">${footLine2}</text>
 </svg>`;
 }
 
@@ -181,6 +381,7 @@ const STROKE_FONT = {
   '-': [[[0.2, 0.52], [0.8, 0.52]]],
   '+': [[[0.5, 0.28], [0.5, 0.76]], [[0.24, 0.52], [0.76, 0.52]]],
   '·': [[[0.5, 0.48], [0.5, 0.53]]],
+  '•': [[[0.5, 0.48], [0.5, 0.53]]],
   'A': [[[0.12, 0.94], [0.5, 0.06], [0.88, 0.94]], [[0.25, 0.64], [0.75, 0.64]]],
   'B': [[[0.18, 0.06], [0.18, 0.94]], [[0.18, 0.06], [0.64, 0.06], [0.8, 0.18], [0.8, 0.36], [0.64, 0.48], [0.18, 0.48]], [[0.64, 0.48], [0.84, 0.6], [0.84, 0.82], [0.66, 0.94], [0.18, 0.94]]],
   'C': [[[0.84, 0.22], [0.68, 0.06], [0.36, 0.06], [0.16, 0.24], [0.16, 0.76], [0.36, 0.94], [0.68, 0.94], [0.84, 0.78]]],
@@ -277,18 +478,14 @@ function blendPixel(pixels, W, H, x, y, r, g, b, a = 1) {
   pixels[idx + 3] = 255;
 }
 
-function fillRect(pixels, W, H, x0, y0, w, h, r, g, b) {
+function fillRect(pixels, W, H, x0, y0, w, h, r, g, b, alpha = 1) {
   const xStart = Math.max(0, Math.floor(x0));
   const yStart = Math.max(0, Math.floor(y0));
   const xEnd = Math.min(W, Math.floor(x0 + w));
   const yEnd = Math.min(H, Math.floor(y0 + h));
   for (let y = yStart; y < yEnd; y += 1) {
     for (let x = xStart; x < xEnd; x += 1) {
-      const idx = (y * W + x) * 4;
-      pixels[idx] = r;
-      pixels[idx + 1] = g;
-      pixels[idx + 2] = b;
-      pixels[idx + 3] = 255;
+      blendPixel(pixels, W, H, x, y, r, g, b, alpha);
     }
   }
 }
@@ -312,7 +509,23 @@ function fillRoundRect(pixels, W, H, x0, y0, w, h, rad, r, g, b, alpha = 1) {
   }
 }
 
-function drawCapsuleLine(pixels, W, H, x1, y1, x2, y2, radius, r, g, b) {
+function fillChamferRect(pixels, W, H, x0, y0, w, h, cut, r, g, b, alpha = 1) {
+  const xStart = Math.max(0, Math.floor(x0));
+  const yStart = Math.max(0, Math.floor(y0));
+  const xEnd = Math.min(W, Math.ceil(x0 + w));
+  const yEnd = Math.min(H, Math.ceil(y0 + h));
+  for (let y = yStart; y < yEnd; y += 1) {
+    for (let x = xStart; x < xEnd; x += 1) {
+      const dx = Math.min(x - x0, x0 + w - x);
+      const dy = Math.min(y - y0, y0 + h - y);
+      if (dx + dy >= cut) {
+        blendPixel(pixels, W, H, x, y, r, g, b, alpha);
+      }
+    }
+  }
+}
+
+function drawCapsuleLine(pixels, W, H, x1, y1, x2, y2, radius, r, g, b, alpha = 1) {
   const minX = Math.max(0, Math.floor(Math.min(x1, x2) - radius - 1));
   const maxX = Math.min(W - 1, Math.ceil(Math.max(x1, x2) + radius + 1));
   const minY = Math.max(0, Math.floor(Math.min(y1, y2) - radius - 1));
@@ -329,7 +542,30 @@ function drawCapsuleLine(pixels, W, H, x1, y1, x2, y2, radius, r, g, b) {
       const dy = y - (y1 + t * vy);
       const dist = Math.sqrt(dx * dx + dy * dy);
       if (dist <= radius + 0.8) {
-        const cov = dist <= radius - 0.5 ? 1 : Math.max(0, Math.min(1, radius + 0.5 - dist));
+        const cov = (dist <= radius - 0.5 ? 1 : Math.max(0, Math.min(1, radius + 0.5 - dist))) * alpha;
+        blendPixel(pixels, W, H, x, y, r, g, b, cov);
+      }
+    }
+  }
+}
+
+function drawPolyline(pixels, W, H, pts, radius, r, g, b, alpha = 1) {
+  for (let i = 0; i < pts.length - 1; i += 1) {
+    drawCapsuleLine(pixels, W, H, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], radius, r, g, b, alpha);
+  }
+}
+
+function drawCircleRing(pixels, W, H, cx, cy, rad, thickness, r, g, b, alpha = 1) {
+  const minX = Math.max(0, Math.floor(cx - rad - thickness - 2));
+  const maxX = Math.min(W - 1, Math.ceil(cx + rad + thickness + 2));
+  const minY = Math.max(0, Math.floor(cy - rad - thickness - 2));
+  const maxY = Math.min(H - 1, Math.ceil(cy + rad + thickness + 2));
+  const half = thickness / 2;
+  for (let y = minY; y <= maxY; y += 1) {
+    for (let x = minX; x <= maxX; x += 1) {
+      const dist = Math.abs(Math.sqrt((x - cx) ** 2 + (y - cy) ** 2) - rad);
+      if (dist <= half + 0.8) {
+        const cov = (dist <= half - 0.4 ? 1 : Math.max(0, Math.min(1, half + 0.5 - dist))) * alpha;
         blendPixel(pixels, W, H, x, y, r, g, b, cov);
       }
     }
@@ -368,10 +604,34 @@ function drawStrokeText(pixels, W, H, text, x, y, charW, charH, strokeR, r, g, b
   }
 }
 
+function drawPngCornerBracket(pixels, W, H, sx, sy, ox, oy) {
+  const tx = (x) => (sx > 0 ? ox + x : ox - x);
+  const ty = (y) => (sy > 0 ? oy + y : oy - y);
+  drawPolyline(pixels, W, H, [[tx(0), ty(58)], [tx(0), ty(0)], [tx(58), ty(0)]], 1.2, 223, 178, 91);
+  drawPolyline(pixels, W, H, [[tx(7), ty(48)], [tx(7), ty(7)], [tx(48), ty(7)]], 0.8, 212, 164, 89, 0.85);
+  drawPolyline(pixels, W, H, [[tx(7), ty(7)], [tx(32), ty(32)]], 0.8, 212, 164, 89, 0.8);
+  drawPolyline(pixels, W, H, [[tx(13), ty(13)], [tx(25), ty(13)], [tx(25), ty(25)], [tx(13), ty(25)], [tx(13), ty(13)]], 0.7, 212, 164, 89, 0.85);
+}
+
+function drawPngEye(pixels, W, H, x, y, eyeSize) {
+  const outerPad = Math.max(3, Math.round(eyeSize / 7));
+  fillRoundRect(pixels, W, H, x, y, eyeSize, eyeSize, Math.round(eyeSize * 0.16), 15, 34, 52);
+  fillRoundRect(pixels, W, H, x + outerPad, y + outerPad, eyeSize - outerPad * 2, eyeSize - outerPad * 2, Math.round(eyeSize * 0.1), 255, 255, 255);
+  const cx = x + eyeSize / 2;
+  const cy = y + eyeSize / 2;
+  const rCore = (eyeSize / 7) * 1.55;
+  fillRoundRect(pixels, W, H, cx - rCore, cy - rCore, rCore * 2, rCore * 2, rCore, 15, 34, 52);
+  drawCircleRing(pixels, W, H, cx, cy, rCore - 1.2, 2.0, 228, 183, 93);
+  const br = rCore * 0.72;
+  drawCapsuleLine(pixels, W, H, cx, cy - br, cx + br * 0.5, cy - br * 0.15, 0.8, 228, 183, 93);
+  drawCapsuleLine(pixels, W, H, cx + br * 0.85, cy, cx - br * 0.15, cy + br * 0.5, 0.8, 228, 183, 93);
+  drawCapsuleLine(pixels, W, H, cx - br * 0.85, cy, cx + br * 0.15, cy - br * 0.5, 0.8, 228, 183, 93);
+}
+
 /**
- * Pure-Node anti-aliased PNG sticker renderer (NO QR ID printed on sticker).
- * Matches the Mantra Happy Homes Royal Navy, Champagne Gold, Warm Ivory, Care Teal,
- * Warm Amber, and Soft Coral SVG sticker.
+ * Pure-Node anti-aliased Art Deco PNG sticker renderer (NO QR ID printed on sticker).
+ * Matches the Royal Midnight Navy, Champagne Gold, Warm Ivory, Octagonal SCAN ME Frame,
+ * Winged Access Plaque, and Golden Car Silhouette SVG sticker.
  */
 function renderStickerPng(scanUrl, { qrType = 'permanent' } = {}) {
   const isTemp = qrType === 'temporary';
@@ -379,106 +639,167 @@ function renderStickerPng(scanUrl, { qrType = 'permanent' } = {}) {
   const H = 800;
   const pixels = Buffer.alloc(W * H * 4, 255);
 
-  // Outer Royal Navy frame (#102638) -> Champagne Gold trim (#D4A459) -> Warm Ivory card (#F9F5EC)
-  fillRoundRect(pixels, W, H, 10, 10, 580, 780, 38, 16, 38, 56);
-  fillRoundRect(pixels, W, H, 16, 16, 568, 768, 33, 212, 164, 89);
-  fillRoundRect(pixels, W, H, 19, 19, 562, 762, 31, 249, 245, 236);
+  // Full Midnight Navy Background
+  fillRect(pixels, W, H, 0, 0, W, H, 11, 27, 43);
 
-  // Top Royal Navy header (#11293C) with Champagne Gold border
-  fillRoundRect(pixels, W, H, 26, 26, 548, 148, 26, 212, 164, 89);
-  fillRoundRect(pixels, W, H, 28, 28, 544, 144, 24, 17, 41, 60);
-  fillRoundRect(pixels, W, H, 56, 117, 488, 34, 17, 30, 61, 84);
+  // Middle Warm Ivory Panel
+  fillRect(pixels, W, H, 22, 172, 556, 394, 248, 240, 223);
 
-  // Decorative Gold lines & diamond studs flanking eyebrow
-  drawCapsuleLine(pixels, W, H, 76, 49, 174, 49, 1.1, 212, 164, 89);
-  drawCapsuleLine(pixels, W, H, 426, 49, 524, 49, 1.1, 212, 164, 89);
-  fillRoundRect(pixels, W, H, 181, 46, 6, 6, 3, 232, 199, 132);
-  fillRoundRect(pixels, W, H, 413, 46, 6, 6, 3, 232, 199, 132);
-  drawStrokeText(pixels, W, H, 'SOCIETY PARKING PASS', 300, 49, 8.2, 11, 1.05, 232, 199, 132, true);
+  // Outer & Inner Gold Double Borders + Art Deco Corner Brackets
+  drawPolyline(pixels, W, H, [[8, 8], [592, 8], [592, 792], [8, 792], [8, 8]], 0.9, 200, 158, 78, 0.78);
+  drawPolyline(pixels, W, H, [[16, 16], [584, 16], [584, 784], [16, 784], [16, 16]], 1.2, 226, 182, 95);
+  drawPngCornerBracket(pixels, W, H, 1, 1, 16, 16);
+  drawPngCornerBracket(pixels, W, H, -1, 1, 584, 16);
+  drawPngCornerBracket(pixels, W, H, 1, -1, 16, 784);
+  drawPngCornerBracket(pixels, W, H, -1, -1, 584, 784);
 
-  // Society Name: MANTRA HAPPY HOMES in Champagne Gold with subtle depth shadow
-  drawStrokeText(pixels, W, H, 'MANTRA HAPPY HOMES', 301.5, 89.5, 20.5, 31, 3.0, 7, 19, 30, true);
-  drawStrokeText(pixels, W, H, 'MANTRA HAPPY HOMES', 300, 88, 20.5, 31, 2.9, 245, 215, 144, true);
+  // Top Header: Scroll Lines + SOCIETY PARKING PASS + Stars + MANTRA HAPPY HOMES + Pill
+  drawCapsuleLine(pixels, W, H, 118, 42, 180, 42, 0.8, 212, 164, 89);
+  drawCapsuleLine(pixels, W, H, 420, 42, 482, 42, 0.8, 212, 164, 89);
+  drawStrokeText(pixels, W, H, 'SOCIETY PARKING PASS', 300, 42, 8.6, 12, 1.0, 243, 230, 200, true);
 
-  // Purpose Pill
-  drawStrokeText(pixels, W, H, 'SCAN TO REACH - PARKING OR EMERGENCY', 300, 134, 8.6, 13, 1.15, 251, 248, 241, true);
+  // 4-point Stars flanking society name
+  for (const sx of [46, 554]) {
+    drawCapsuleLine(pixels, W, H, sx, 68, sx, 96, 1.4, 255, 240, 192);
+    drawCapsuleLine(pixels, W, H, sx - 14, 82, sx + 14, 82, 1.4, 255, 240, 192);
+    fillRoundRect(pixels, W, H, sx - 3.5, 78.5, 7, 7, 3.5, 255, 248, 224);
+  }
 
-  // Decorated QR Frame + Camera Viewfinder Brackets
-  const frameBg = isTemp ? [253, 244, 227] : [234, 244, 242];
-  const bColor = isTemp ? [196, 116, 18] : [38, 122, 113];
-  fillRoundRect(pixels, W, H, 114, 180, 372, 324, 26, ...frameBg);
-  fillRoundRect(pixels, W, H, 150, 194, 300, 300, 18, 255, 255, 255);
+  // MANTRA HAPPY HOMES
+  drawStrokeText(pixels, W, H, 'MANTRA HAPPY HOMES', 301.5, 84.5, 20, 31, 3.0, 4, 11, 18, true);
+  drawStrokeText(pixels, W, H, 'MANTRA HAPPY HOMES', 300, 83, 20, 31, 2.8, 245, 215, 144, true);
 
-  drawCapsuleLine(pixels, W, H, 136, 220, 136, 188, 3.1, ...bColor);
-  drawCapsuleLine(pixels, W, H, 136, 188, 168, 188, 3.1, ...bColor);
-  drawCapsuleLine(pixels, W, H, 432, 188, 464, 188, 3.1, ...bColor);
-  drawCapsuleLine(pixels, W, H, 464, 188, 464, 220, 3.1, ...bColor);
-  drawCapsuleLine(pixels, W, H, 136, 468, 136, 500, 3.1, ...bColor);
-  drawCapsuleLine(pixels, W, H, 136, 500, 168, 500, 3.1, ...bColor);
-  drawCapsuleLine(pixels, W, H, 432, 500, 464, 500, 3.1, ...bColor);
-  drawCapsuleLine(pixels, W, H, 464, 500, 464, 468, 3.1, ...bColor);
-  fillRoundRect(pixels, W, H, 123, 193, 5.5, 5.5, 2.75, 212, 164, 89);
-  fillRoundRect(pixels, W, H, 471, 193, 5.5, 5.5, 2.75, 212, 164, 89);
-  fillRoundRect(pixels, W, H, 123, 489, 5.5, 5.5, 2.75, 212, 164, 89);
-  fillRoundRect(pixels, W, H, 471, 489, 5.5, 5.5, 2.75, 212, 164, 89);
+  // Metallic Purpose Pill
+  fillRoundRect(pixels, W, H, 74, 114, 452, 36, 18, 195, 206, 218);
+  fillRoundRect(pixels, W, H, 76, 116, 448, 32, 16, 26, 42, 57);
+  drawStrokeText(pixels, W, H, 'SCAN TO REACH - PARKING OR EMERGENCY', 300, 132, 8.4, 12, 1.05, 248, 250, 252, true);
 
-  // Deep Navy QR matrix
+  // Gold Divider Bar
+  fillRect(pixels, W, H, 22, 171, 556, 3, 223, 175, 87);
+
+  // Side Art Deco Diamond Wings in Middle Panel
+  for (const [cx, dir] of [[66, 1], [534, -1]]) {
+    drawPolyline(pixels, W, H, [[cx, 256], [cx, 310], [cx + dir * 12, 322], [cx + dir * 12, 358], [cx, 370], [cx, 424]], 0.7, 200, 158, 78, 0.75);
+    drawPolyline(pixels, W, H, [[cx, 314], [cx + 22, 340], [cx, 366], [cx - 22, 340], [cx, 314]], 0.85, 200, 158, 78, 0.9);
+    drawPolyline(pixels, W, H, [[cx, 324], [cx + 13, 340], [cx, 356], [cx - 13, 340], [cx, 324]], 0.7, 200, 158, 78, 0.75);
+  }
+
+  // Octagonal Metallic Bezel around QR
+  fillChamferRect(pixels, W, H, 124, 184, 352, 312, 22, 200, 188, 160);
+  fillChamferRect(pixels, W, H, 128, 188, 344, 304, 20, 15, 34, 52);
+  fillChamferRect(pixels, W, H, 132, 192, 336, 296, 18, 240, 234, 220);
+
+  // Top & Bottom SCAN ME Labels
+  drawStrokeText(pixels, W, H, 'SCAN ME', 300, 205, 8.4, 11, 1.1, 16, 38, 56, true);
+  drawStrokeText(pixels, W, H, 'SCAN ME', 300, 474, 8.4, 11, 1.1, 16, 38, 56, true);
+
+  // Crisp White QR Stage
+  fillRoundRect(pixels, W, H, 172, 218, 256, 244, 10, 255, 255, 255);
+
   const qr = QRCode.create(scanUrl, { errorCorrectionLevel: 'M' });
   const count = qr.modules.size;
-  const qrSize = 262;
+  const qrSize = 228;
   const cell = Math.floor(qrSize / count);
   const actualQrSize = cell * count;
   const qrOffsetX = Math.floor((W - actualQrSize) / 2);
-  const qrOffsetY = 213 + Math.floor((262 - actualQrSize) / 2);
+  const qrOffsetY = 226 + Math.floor((228 - actualQrSize) / 2);
 
   for (let row = 0; row < count; row += 1) {
     for (let col = 0; col < count; col += 1) {
+      if (isFinderModule(row, col, count)) continue;
       if (qr.modules.get(row, col)) {
-        fillRect(pixels, W, H, qrOffsetX + col * cell, qrOffsetY + row * cell, cell, cell, 16, 38, 56);
+        fillRect(pixels, W, H, qrOffsetX + col * cell, qrOffsetY + row * cell, cell, cell, 15, 34, 52);
       }
     }
   }
+  const eyeSize = cell * 7;
+  drawPngEye(pixels, W, H, qrOffsetX, qrOffsetY, eyeSize);
+  drawPngEye(pixels, W, H, qrOffsetX + (count - 7) * cell, qrOffsetY, eyeSize);
+  drawPngEye(pixels, W, H, qrOffsetX, qrOffsetY + (count - 7) * cell, eyeSize);
 
-  // Access Type Ribbon Directly Below QR Code
-  drawCapsuleLine(pixels, W, H, 48, 530, 108, 530, 1.3, 212, 164, 89);
-  drawCapsuleLine(pixels, W, H, 492, 530, 552, 530, 1.3, 212, 164, 89);
-  fillRoundRect(pixels, W, H, 105, 526.5, 7, 7, 3.5, 212, 164, 89);
-  fillRoundRect(pixels, W, H, 488, 526.5, 7, 7, 3.5, 212, 164, 89);
-  const ribBorder = isTemp ? [252, 227, 173] : [212, 164, 89];
-  const ribFill = isTemp ? [196, 116, 18] : [35, 115, 106];
-  fillRoundRect(pixels, W, H, 118, 508, 364, 44, 22, ...ribBorder);
-  fillRoundRect(pixels, W, H, 121, 511, 358, 38, 19, ...ribFill);
+  // Winged Access Plaque Directly Below QR
+  drawCapsuleLine(pixels, W, H, 64, 514, 132, 526, 2.5, 223, 192, 123, 0.7);
+  drawCapsuleLine(pixels, W, H, 76, 528, 132, 533, 2.2, 223, 192, 123, 0.7);
+  drawCapsuleLine(pixels, W, H, 468, 526, 536, 514, 2.5, 223, 192, 123, 0.7);
+  drawCapsuleLine(pixels, W, H, 468, 533, 524, 528, 2.2, 223, 192, 123, 0.7);
+
+  const ribFill = isTemp ? [196, 116, 18] : [28, 108, 98];
+  fillRoundRect(pixels, W, H, 132, 507, 336, 46, 16, 232, 192, 112);
+  fillRoundRect(pixels, W, H, 135, 510, 330, 40, 14, ...ribFill);
   const accessLabel = isTemp ? 'TEMPORARY ACCESS' : 'PERMANENT ACCESS';
-  drawStrokeText(pixels, W, H, accessLabel, 300, 530, 14.5, 20, 2.0, 255, 255, 255, true);
+  drawStrokeText(pixels, W, H, accessLabel, 300, 530, 14, 19, 1.9, 255, 255, 255, true);
 
-  // Box 1: Call Owner (Care Teal)
-  fillRoundRect(pixels, W, H, 28, 568, 262, 124, 22, 38, 114, 105);
-  fillRoundRect(pixels, W, H, 138, 583, 42, 42, 21, 252, 249, 242);
-  drawCapsuleLine(pixels, W, H, 151, 594, 155, 598, 2.8, 30, 92, 85);
-  drawCapsuleLine(pixels, W, H, 150, 596, 154, 608, 2.3, 30, 92, 85);
-  drawCapsuleLine(pixels, W, H, 154, 608, 166, 613, 2.3, 30, 92, 85);
-  drawCapsuleLine(pixels, W, H, 164, 609, 168, 613, 2.8, 30, 92, 85);
-  drawStrokeText(pixels, W, H, 'CALL OWNER', 159, 648, 13, 19, 1.9, 255, 255, 255, true);
-  drawStrokeText(pixels, W, H, 'PARKING - BLOCKED WAY', 159, 673, 7.6, 11.5, 1.05, 228, 244, 242, true);
+  // Divider into Bottom Car Showcase Panel
+  fillRect(pixels, W, H, 22, 566, 556, 3, 223, 175, 87);
 
-  // Box 2: Call Family (Soft Coral)
-  fillRoundRect(pixels, W, H, 310, 568, 262, 124, 22, 188, 105, 87);
-  fillRoundRect(pixels, W, H, 420, 583, 42, 42, 21, 255, 255, 255);
-  drawCapsuleLine(pixels, W, H, 433, 594, 437, 598, 2.8, 168, 89, 71);
-  drawCapsuleLine(pixels, W, H, 432, 596, 436, 608, 2.3, 168, 89, 71);
-  drawCapsuleLine(pixels, W, H, 436, 608, 448, 613, 2.3, 168, 89, 71);
-  drawCapsuleLine(pixels, W, H, 446, 609, 450, 613, 2.8, 168, 89, 71);
-  drawStrokeText(pixels, W, H, 'CALL FAMILY', 441, 648, 13, 19, 1.9, 255, 255, 255, true);
-  drawStrokeText(pixels, W, H, 'IN CASE OF ACCIDENT', 441, 673, 7.8, 11.5, 1.05, 254, 244, 241, true);
+  // Car Showcase Box + Art Deco Linework
+  drawPolyline(pixels, W, H, [[34, 580], [566, 580], [566, 702], [34, 702], [34, 580]], 0.9, 200, 158, 78, 0.7);
+  drawPolyline(pixels, W, H, [[40, 586], [560, 586], [560, 696], [40, 696], [40, 586]], 0.6, 200, 158, 78, 0.4);
+  drawPolyline(pixels, W, H, [[104, 641], [142, 603], [180, 641], [142, 679], [104, 641]], 0.7, 200, 158, 78, 0.35);
+  drawPolyline(pixels, W, H, [[420, 641], [458, 603], [496, 641], [458, 679], [420, 641]], 0.7, 200, 158, 78, 0.35);
+  drawCapsuleLine(pixels, W, H, 62, 687, 538, 687, 0.8, 200, 158, 78, 0.45);
 
-  // Bottom warm parchment instruction strip
-  fillRoundRect(pixels, W, H, 28, 707, 544, 61, 18, 237, 228, 211);
-  drawStrokeText(pixels, W, H, 'OPEN CAMERA - SCAN - TAP TO CALL', 300, 729, 8.8, 12, 1.2, 16, 38, 56, true);
+  // Sleek Golden Line-Art Sedan Silhouette
+  drawPolyline(
+    pixels,
+    W,
+    H,
+    [
+      [168, 665],
+      [158, 658],
+      [162, 639],
+      [194, 620],
+      [234, 609],
+      [280, 606],
+      [328, 613],
+      [378, 632],
+      [428, 639],
+      [441, 648],
+      [438, 662],
+      [428, 665],
+    ],
+    1.8,
+    228,
+    182,
+    92
+  );
+  drawCapsuleLine(pixels, W, H, 229, 665, 367, 665, 1.6, 228, 182, 92);
+  drawPolyline(
+    pixels,
+    W,
+    H,
+    [[198, 634], [234, 616], [284, 612], [326, 617], [362, 633], [198, 634]],
+    1.2,
+    228,
+    182,
+    92
+  );
+  drawCapsuleLine(pixels, W, H, 278, 612, 275, 633, 1.1, 228, 182, 92);
+  drawPolyline(pixels, W, H, [[226, 650], [282, 643], [354, 652]], 1.0, 212, 164, 89, 0.85);
+
+  // Twin Alloy Wheels
+  for (const wx of [204, 392]) {
+    fillRoundRect(pixels, W, H, wx - 21, 644, 42, 42, 21, 8, 22, 35);
+    drawCircleRing(pixels, W, H, wx, 665, 21, 3.0, 228, 182, 92);
+    drawCircleRing(pixels, W, H, wx, 665, 13.5, 1.5, 228, 182, 92);
+    drawCapsuleLine(pixels, W, H, wx, 652, wx, 678, 0.9, 228, 182, 92);
+    drawCapsuleLine(pixels, W, H, wx - 11, 658, wx + 11, 672, 0.9, 228, 182, 92);
+    drawCapsuleLine(pixels, W, H, wx - 11, 672, wx + 11, 658, 0.9, 228, 182, 92);
+  }
+
+  // Home Keyhole Emblem at Top Right of Car
+  fillRoundRect(pixels, W, H, 415, 595, 36, 36, 18, 11, 29, 46);
+  drawCircleRing(pixels, W, H, 433, 613, 18, 1.4, 212, 164, 89);
+  fillRoundRect(pixels, W, H, 424, 610, 18, 14, 2, 228, 182, 92);
+  drawPolyline(pixels, W, H, [[421, 612], [433, 602], [445, 612]], 1.8, 228, 182, 92);
+
+  // Footer Instructions & Society Tag
+  drawStrokeText(pixels, W, H, 'OPEN CAMERA - SCAN QR - TAP TO CALL', 300, 723, 8.6, 12, 1.1, 243, 230, 200, true);
+  drawCapsuleLine(pixels, W, H, 66, 739, 534, 739, 0.7, 212, 164, 89, 0.55);
   const footTag = isTemp
-    ? 'MANTRA HAPPY HOMES - VISITOR PASS'
-    : 'MANTRA HAPPY HOMES - RESIDENT PASS';
-  const footCol = isTemp ? [158, 91, 11] : [31, 106, 98];
-  drawStrokeText(pixels, W, H, footTag, 300, 751, 8.2, 11, 1.05, ...footCol, true);
+    ? 'MANTRA HAPPY HOMES - VISITOR PASS - AUTO-EXPIRING'
+    : 'MANTRA HAPPY HOMES - RESIDENT PASS - NO APP NEEDED';
+  drawStrokeText(pixels, W, H, footTag, 300, 757, 7.6, 11, 0.95, 232, 195, 117, true);
 
   return encodeRgbaPng(W, H, pixels);
 }

@@ -173,7 +173,10 @@ test('AROHA MVP: Hidden Secrets, UPI Phone Verification, Admin Approval, Funnel 
   assert.equal(pngDl.headers.get('content-type'), 'image/png');
   const svgDl = await fetch(`${baseUrl}/api/qrs/${permId}/download?format=svg`);
   assert.equal(svgDl.status, 200);
-  assert.ok((await svgDl.text()).includes('Call Family'));
+  const svgText = await svgDl.text();
+  assert.ok(svgText.includes('MANTRA HAPPY HOMES'));
+  assert.ok(svgText.includes('PERMANENT ACCESS'));
+  assert.ok(svgText.includes('TAP TO CALL'));
 
   // 7. Reject Order Flow
   const ckRej = await fetch(`${baseUrl}/api/orders/checkout`, {
@@ -541,16 +544,20 @@ test('Mantra Happy Homes Stickers & Activation Fields (Permanent & Temporary)', 
 
   // 2. Verify SVG & PNG downloads include Mantra Happy Homes + PERMANENT ACCESS / TEMPORARY ACCESS
   const permSvg = await (await fetch(`${baseUrl}/api/qrs/${permQr.id}/download?format=svg`)).text();
-  assert.ok(permSvg.includes('Mantra Happy Homes'));
+  assert.ok(permSvg.includes('MANTRA HAPPY HOMES'));
+  assert.ok(permSvg.includes('SOCIETY PARKING PASS'));
   assert.ok(permSvg.includes('PERMANENT ACCESS'));
   assert.ok(permSvg.includes('SCAN TO REACH'));
-  assert.ok(permSvg.includes('Call Family'));
+  assert.ok(permSvg.includes('SCAN ME'));
+  assert.ok(permSvg.includes('TAP TO CALL'));
 
   const tempSvg = await (await fetch(`${baseUrl}/api/qrs/${tempQr.id}/download?format=svg`)).text();
-  assert.ok(tempSvg.includes('Mantra Happy Homes'));
+  assert.ok(tempSvg.includes('MANTRA HAPPY HOMES'));
+  assert.ok(tempSvg.includes('SOCIETY PARKING PASS'));
   assert.ok(tempSvg.includes('TEMPORARY ACCESS'));
   assert.ok(tempSvg.includes('SCAN TO REACH'));
-  assert.ok(tempSvg.includes('Call Family'));
+  assert.ok(tempSvg.includes('SCAN ME'));
+  assert.ok(tempSvg.includes('TAP TO CALL'));
 
   const permPngRes = await fetch(`${baseUrl}/api/qrs/${permQr.id}/download?format=png`);
   assert.equal(permPngRes.status, 200);
