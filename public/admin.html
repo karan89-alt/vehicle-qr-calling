@@ -170,6 +170,10 @@
       <section class="card">
         <h3 style="margin:0 0 8px;">Quick Generate 1 Temporary QR</h3>
         <form id="tempForm">
+          <div class="row" style="margin-bottom:8px;">
+            <div style="flex:1"><label>Vehicle No.</label><input id="tVeh" placeholder="Optional" style="text-transform:uppercase;" /></div>
+            <div style="flex:1"><label>Flat / Villa No.</label><input id="tFlat" placeholder="Optional" /></div>
+          </div>
           <div class="row" style="margin-bottom:12px;">
             <div style="flex:1"><label>Mobile (Blank = Scan)</label><input id="tMob" placeholder="Optional" /></div>
             <div style="flex:1"><label>Alt Mobile</label><input id="tAlt" placeholder="Optional" /></div>
@@ -327,15 +331,20 @@
 
       document.getElementById('qrsTable').innerHTML = !d.qrs.length
         ? '<div style="color:var(--muted);font-size:13px;">No QR stickers yet.</div>'
-        : `<table><thead><tr><th>QR ID</th><th>Order</th><th>Type</th><th>Status</th><th>Vehicle &amp; Customer Numbers</th><th>Calls</th><th>Actions</th></tr></thead><tbody>
-          ${d.qrs.map((q) => `<tr>
+        : `<table><thead><tr><th>QR ID</th><th>Order</th><th>Type</th><th>Status</th><th>Resident, Vehicle &amp; Numbers</th><th>Calls</th><th>Actions</th></tr></thead><tbody>
+          ${d.qrs.map((q) => {
+            const roleLabel = q.resident_type === 'owner' ? 'Flat / Villa Owner' : q.resident_type === 'tenant' ? 'Tenant' : '';
+            return `<tr>
             <td><code><b>${esc(q.id)}</b></code> · <a style="color:var(--electric-soft);" href="/q/${esc(q.id)}" target="_blank">Scan</a></td>
             <td>${q.order_id ? `<code>${esc(q.order_id)}</code>` : '<small style="color:var(--muted);">Admin</small>'}</td>
             <td><span class="pill ${q.qr_type === 'temporary' ? 'pill-lime' : 'pill-blue'}">${esc(q.qr_type)}</span></td>
             <td>${esc(q.status)}</td>
             <td>
-              ${q.vehicle_number ? `<b>${esc(q.vehicle_number)}</b>` : '<span style="color:var(--muted);">Unclaimed</span>'}
-              ${q.mobile_number ? `<br/><small style="color:var(--lime);">Mobile: ${esc(q.mobile_number)}</small>` : ''}
+              ${q.vehicle_number ? `<b>${esc(q.vehicle_number)}</b>` : q.status === 'unclaimed' ? '<span style="color:var(--muted);">Unclaimed</span>' : '<span style="color:var(--muted);">No vehicle no.</span>'}
+              ${roleLabel ? ` <span class="pill pill-amber">${esc(roleLabel)}</span>` : ''}
+              ${q.owner_name ? `<br/><small>Name: <b>${esc(q.owner_name)}</b></small>` : ''}
+              ${q.flat_number ? `<br/><small>Flat/Villa: <b>${esc(q.flat_number)}</b></small>` : ''}
+              ${q.mobile_number ? `<br/><small style="color:var(--lime);">Mob: ${esc(q.mobile_number)}</small>` : ''}
               ${q.alt_number ? `<br/><small>Alt: ${esc(q.alt_number)}</small>` : ''}
               ${q.emergency_number ? `<br/><small style="color:#ff859a;">Emergency: ${esc(q.emergency_number)}</small>` : ''}
             </td>
@@ -345,12 +354,13 @@
               <button class="btn btn-ghost btn-sm" onclick="window._resetQr('${esc(q.id)}')">Reset</button>
               <button class="btn btn-danger btn-sm" onclick="window._delQr('${esc(q.id)}')">Delete</button>
             </div></td>
-          </tr>`).join('')}</tbody></table>`;
+          </tr>`;
+          }).join('')}</tbody></table>`;
 
       document.getElementById('callsTable').innerHTML = !d.calls.length
         ? '<div style="color:var(--muted);font-size:13px;">No calls logged yet.</div>'
-        : `<table><thead><tr><th>Time</th><th>QR ID</th><th>Type</th><th>Vehicle</th><th>Target</th></tr></thead><tbody>
-          ${d.calls.map((c) => `<tr><td><small>${esc(new Date(c.called_at).toLocaleString())}</small></td><td><code>${esc(c.qr_id)}</code></td><td>${esc(c.qr_type)}</td><td>${esc(c.vehicle_number || '-')}</td><td><b style="color:var(--lime);">${esc(c.target_type)}</b></td></tr>`).join('')}</tbody></table>`;
+        : `<table><thead><tr><th>Time</th><th>QR ID</th><th>Type</th><th>Vehicle / Flat</th><th>Target</th></tr></thead><tbody>
+          ${d.calls.map((c) => `<tr><td><small>${esc(new Date(c.called_at).toLocaleString())}</small></td><td><code>${esc(c.qr_id)}</code></td><td>${esc(c.qr_type)}</td><td>${esc(c.vehicle_number || '-')}${c.flat_number ? ` <small style="color:var(--muted);">(${esc(c.flat_number)})</small>` : ''}</td><td><b style="color:var(--lime);">${esc(c.target_type)}</b></td></tr>`).join('')}</tbody></table>`;
     }
 
     window._approveOrder = async (id) => {
@@ -376,6 +386,8 @@
       await api('/api/admin/qrs/temporary', {
         method: 'POST',
         body: JSON.stringify({
+          vehicleNumber: document.getElementById('tVeh').value.trim(),
+          flatNumber: document.getElementById('tFlat').value.trim(),
           mobileNumber: document.getElementById('tMob').value.trim(),
           altNumber: document.getElementById('tAlt').value.trim(),
           durationHours: Number(document.getElementById('tHrs').value),

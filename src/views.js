@@ -20,7 +20,10 @@ function renderScanPageHtml(qr) {
         id: qr.id,
         qrType: qr.qr_type,
         status: qr.status,
-        vehicleNumber: qr.vehicle_number,
+        ownerName: qr.owner_name || '',
+        vehicleNumber: qr.vehicle_number || '',
+        flatNumber: qr.flat_number || '',
+        residentType: qr.resident_type || '',
         hasAlt: qr.has_alt,
         hasEmergency: qr.has_emergency,
         expiresAt: qr.expires_at,
@@ -32,32 +35,39 @@ function renderScanPageHtml(qr) {
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>AROHA — Reach Vehicle Owner or Waiting Family</title>
+<title>Mantra Happy Homes — Smart Parking Access</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"/>
 <style>
 :root{
-  --navy:#142B3B;
+  --navy:#102638;
+  --navy-mid:#183850;
   --cream:#F6F3EC;
   --cream-alt:#EFEAE0;
-  --teal:#347D75;
-  --teal-dark:#28645D;
-  --teal-soft:#E8F3F1;
-  --gold:#D5A968;
-  --gold-soft:#F9F1E3;
-  --coral:#C87967;
+  --teal:#267A71;
+  --teal-dark:#1B5B54;
+  --teal-soft:#E7F4F1;
+  --gold:#D4A459;
+  --gold-bright:#F5D999;
+  --gold-soft:#FDF4E2;
+  --amber:#C47412;
+  --amber-dark:#9F5B0B;
+  --coral:#C87562;
   --coral-soft:#FAEEEC;
   --white:#FFFFFF;
   --ink-body:#3A4B58;
   --muted:#60707C;
-  --border:rgba(20,43,59,.12);
+  --border:rgba(16,38,56,.12);
 }
 *{box-sizing:border-box}
 body{
   margin:0;
   font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
-  background:var(--cream);
+  background:
+    radial-gradient(circle at 88% 8%, rgba(212,164,89,.18), transparent 42%),
+    radial-gradient(circle at 12% 92%, rgba(38,122,113,.13), transparent 45%),
+    var(--cream);
   color:var(--navy);
   padding:18px;
   min-height:100vh;
@@ -67,82 +77,245 @@ body{
   overflow-x:hidden;
   -webkit-font-smoothing:antialiased;
 }
-.wrap{width:100%;max-width:440px}
+.wrap{width:100%;max-width:460px}
 .card{
   background:var(--white);
-  border-radius:24px;
-  padding:24px 22px;
-  border:1px solid var(--border);
-  box-shadow:0 22px 48px -20px rgba(20,43,59,.18);
+  border-radius:28px;
+  overflow:hidden;
+  border:1.5px solid rgba(212,164,89,.45);
+  box-shadow:0 26px 58px -20px rgba(16,38,56,.24), 0 0 0 4px rgba(255,255,255,.55);
 }
-.top{
-  display:flex;justify-content:space-between;align-items:center;
+.society-banner{
+  position:relative;
+  background:linear-gradient(135deg,#0D2030 0%,#193B54 55%,#102739 100%);
+  padding:22px 20px 28px;
+  text-align:center;
+  border-bottom:2px solid rgba(212,164,89,.55);
+}
+.society-banner::before{
+  content:'';
+  position:absolute;
+  inset:8px;
+  border:1px solid rgba(212,164,89,.32);
+  border-radius:18px;
+  pointer-events:none;
+}
+.soc-eyebrow{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
   font-family:'Plus Jakarta Sans',sans-serif;
-  font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--muted);margin-bottom:16px;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.22em;
+  text-transform:uppercase;
+  color:#E8C784;
+  margin-bottom:6px;
 }
-.pill{padding:4px 11px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.05em}
-.pill.perm{background:var(--teal-soft);color:var(--teal);border:1px solid rgba(52,125,117,.25)}
-.pill.temp{background:var(--gold-soft);color:#8A6228;border:1px solid rgba(213,169,104,.4)}
-.pill.exp{background:var(--coral-soft);color:#9F5444;border:1px solid rgba(200,121,103,.35)}
+.soc-name{
+  font-family:'Playfair Display',Georgia,'Times New Roman',serif;
+  font-size:29px;
+  font-weight:800;
+  line-height:1.15;
+  margin:0;
+  letter-spacing:.01em;
+  background:linear-gradient(90deg,#FCE9BA 0%,#DFA852 50%,#F8DF9F 100%);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  color:#F5D999;
+}
+.soc-sub{
+  font-size:11.5px;
+  color:rgba(251,248,241,.78);
+  margin-top:6px;
+  letter-spacing:.03em;
+}
+.access-ribbon-wrap{
+  display:flex;
+  justify-content:center;
+  margin-top:-17px;
+  position:relative;
+  z-index:2;
+  padding:0 16px;
+}
+.access-ribbon{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:7px 18px;
+  border-radius:999px;
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:11.5px;
+  font-weight:800;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  box-shadow:0 8px 18px -6px rgba(16,38,56,.32);
+}
+.access-ribbon.perm{
+  background:linear-gradient(135deg,#1C685F,#2D8479);
+  color:#FFFFFF;
+  border:1.5px solid #D4A459;
+}
+.access-ribbon.temp{
+  background:linear-gradient(135deg,#AA5C09,#DB8519);
+  color:#FFFFFF;
+  border:1.5px solid #FCE3AD;
+}
+.access-ribbon.exp{
+  background:linear-gradient(135deg,#A84432,#C87562);
+  color:#FFFFFF;
+  border:1.5px solid #FAD3CB;
+}
+.card-body{padding:20px 22px 24px}
 .hud{display:flex;align-items:flex-start;gap:13px;margin-bottom:14px}
 .heart-badge{
   width:46px;height:46px;border-radius:14px;
-  background:var(--coral-soft);border:1px solid rgba(200,121,103,.28);
+  background:var(--coral-soft);border:1px solid rgba(200,117,98,.3);
   color:var(--coral);display:grid;place-items:center;flex-shrink:0;
 }
-.heart-badge.teal{background:var(--teal-soft);border-color:rgba(52,125,117,.25);color:var(--teal)}
+.heart-badge.teal{background:var(--teal-soft);border-color:rgba(38,122,113,.28);color:var(--teal)}
+.heart-badge.amber{background:var(--gold-soft);border-color:rgba(196,116,18,.35);color:var(--amber)}
 h1{
   font-family:'Plus Jakarta Sans',system-ui,sans-serif;
-  font-size:21px;font-weight:800;margin:0;letter-spacing:-.02em;line-height:1.22;color:var(--navy);
+  font-size:20px;font-weight:800;margin:0;letter-spacing:-.02em;line-height:1.22;color:var(--navy);
 }
 .sub{font-size:13px;color:var(--ink-body);margin:4px 0 0;line-height:1.5}
-.plate{
-  font-size:24px;font-weight:800;letter-spacing:2px;font-family:monospace;
-  background:var(--cream);border:1.5px solid var(--border);color:var(--navy);
-  padding:11px 14px;border-radius:14px;text-align:center;margin:14px 0;
+.plate-card{
+  display:flex;
+  align-items:stretch;
+  background:#FAF8F2;
+  border:2px solid var(--navy);
+  border-radius:14px;
+  overflow:hidden;
+  margin:14px 0 10px;
+  box-shadow:0 6px 14px -8px rgba(16,38,56,.22);
 }
+.plate-ind{
+  background:#15428B;
+  color:#FFFFFF;
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.08em;
+  padding:8px 9px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:2px;
+}
+.plate-ind-dot{width:8px;height:8px;border-radius:999px;border:1.5px solid #93C5FD}
+.plate-num{
+  flex:1;
+  font-size:23px;
+  font-weight:900;
+  letter-spacing:2.4px;
+  font-family:'Plus Jakarta Sans',monospace;
+  color:var(--navy);
+  padding:10px 14px;
+  text-align:center;
+}
+.info-strip{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin:10px 0 12px;
+}
+.info-chip{
+  flex:1 1 130px;
+  background:var(--cream);
+  border:1px solid rgba(212,164,89,.4);
+  border-radius:12px;
+  padding:9px 11px;
+}
+.info-chip-k{
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:9.5px;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  color:var(--muted);
+}
+.info-chip-v{
+  font-size:13.5px;
+  font-weight:700;
+  color:var(--navy);
+  margin-top:2px;
+  word-break:break-word;
+}
+.role-tag{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:4px 10px;
+  border-radius:999px;
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:11px;
+  font-weight:800;
+}
+.role-tag.owner{background:var(--teal-soft);color:var(--teal-dark);border:1px solid rgba(38,122,113,.28)}
+.role-tag.tenant{background:var(--gold-soft);color:var(--amber-dark);border:1px solid rgba(212,164,89,.45)}
 .timer{
   display:flex;justify-content:space-between;align-items:center;
-  background:var(--gold-soft);border:1px solid rgba(213,169,104,.4);color:#8A6228;
+  background:var(--gold-soft);border:1px solid rgba(212,164,89,.48);color:var(--amber-dark);
   padding:10px 12px;border-radius:12px;font-size:12px;font-weight:700;margin:10px 0 14px;
 }
 .moment-box{border-radius:18px;padding:15px;margin-top:14px}
-.moment-parking{background:var(--teal-soft);border:1px solid rgba(52,125,117,.22)}
-.moment-family{background:var(--coral-soft);border:1px solid rgba(200,121,103,.28)}
+.moment-parking{background:var(--teal-soft);border:1px solid rgba(38,122,113,.24)}
+.moment-family{background:var(--coral-soft);border:1px solid rgba(200,117,98,.3)}
 .moment-label{font-family:'Plus Jakarta Sans',sans-serif;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
 .moment-parking .moment-label{color:var(--teal-dark)}
 .moment-family .moment-label{color:#9F5444}
 .moment-copy{font-size:12.5px;color:var(--ink-body);line-height:1.48;margin:0 0 10px}
-label{display:block;font-family:'Plus Jakarta Sans',sans-serif;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin:12px 0 5px;color:var(--muted)}
-.field-hint{font-size:11.5px;color:var(--ink-body);margin:0 0 6px;line-height:1.45}
-input{
-  width:100%;padding:12px 13px;background:var(--cream);
-  border:1px solid rgba(20,43,59,.2);border-radius:12px;
-  color:var(--navy);font-size:15px;outline:none;font-family:inherit;
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:420px){.grid-2{grid-template-columns:1fr}}
+label{
+  display:block;font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;
+  margin:11px 0 5px;color:var(--navy);
 }
-input:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(52,125,117,.14);background:var(--white)}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.opt-tag{color:var(--muted);font-weight:600;text-transform:none;letter-spacing:0}
+.field-hint{font-size:11.5px;color:var(--muted);margin:3px 0 0;line-height:1.4}
+input,select{
+  width:100%;padding:11px 13px;background:#FAF8F3;
+  border:1.5px solid rgba(16,38,56,.18);border-radius:12px;
+  color:var(--navy);font-size:14.5px;outline:none;font-family:inherit;
+  transition:border-color .18s,box-shadow .18s,background .18s;
+}
+select{
+  appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23102638' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right 12px center;
+  padding-right:36px;
+  cursor:pointer;
+}
+input:focus,select:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(38,122,113,.15);background:var(--white)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
 .chip{
   border:1px solid var(--border);background:var(--cream);color:var(--navy);
   border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;
+  transition:all .15s;
 }
-.chip.sel{background:var(--teal);color:var(--white);border-color:var(--teal)}
+.chip.sel{background:var(--amber);color:var(--white);border-color:var(--amber)}
 .btn{
   width:100%;border:0;border-radius:14px;padding:13px 16px;
-  font-family:'Plus Jakarta Sans',sans-serif;font-size:14.5px;font-weight:700;
+  font-family:'Plus Jakarta Sans',sans-serif;font-size:14.5px;font-weight:800;
   cursor:pointer;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px;
   text-decoration:none;transition:background .2s,transform .15s;
 }
 .btn:active{transform:scale(.99)}
-.btn-teal{background:var(--teal);color:var(--white);box-shadow:0 8px 20px -8px rgba(52,125,117,.45)}
-.btn-teal:hover{background:var(--teal-dark)}
+.btn-teal{background:linear-gradient(135deg,#1F6D64,#2B847A);color:var(--white);box-shadow:0 10px 22px -8px rgba(38,122,113,.48)}
+.btn-teal:hover{background:linear-gradient(135deg,#195952,#247168)}
+.btn-amber{background:linear-gradient(135deg,#AE600A,#D98318);color:var(--white);box-shadow:0 10px 22px -8px rgba(196,116,18,.48)}
+.btn-amber:hover{background:linear-gradient(135deg,#935008,#C47412)}
 .btn-soft{background:var(--white);color:var(--navy);border:1px solid var(--border)}
-.btn-coral{background:var(--coral);color:var(--white);box-shadow:0 8px 20px -8px rgba(200,121,103,.48)}
-.btn-coral:hover{background:#B26554}
+.btn-coral{background:linear-gradient(135deg,#B86452,#CA7A68);color:var(--white);box-shadow:0 8px 20px -8px rgba(200,117,98,.48)}
+.btn-coral:hover{background:linear-gradient(135deg,#9E5141,#B26554)}
 .box{padding:12px 13px;border-radius:13px;font-size:13px;margin-top:12px;line-height:1.5}
-.box-err{background:var(--coral-soft);border:1px solid rgba(200,121,103,.35);color:#7A3B2E}
-.box-ok{background:var(--teal-soft);border:1px solid rgba(52,125,117,.28);color:var(--teal-dark)}
-.box-info{background:var(--gold-soft);border:1px solid rgba(213,169,104,.35);color:#8A6228}
+.box-err{background:var(--coral-soft);border:1px solid rgba(200,117,98,.38);color:#7A3B2E}
+.box-ok{background:var(--teal-soft);border:1px solid rgba(38,122,113,.28);color:var(--teal-dark)}
+.box-info{background:var(--gold-soft);border:1px solid rgba(212,164,89,.4);color:#8A6228}
 .foot{text-align:center;font-size:11.5px;color:var(--muted);margin-top:15px}
 .foot a{color:var(--teal);font-weight:700;text-decoration:none}
 </style>
@@ -150,7 +323,7 @@ input:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(52,125,117,.14);b
 <body>
 <div class="wrap">
   <div class="card" id="app">Loading...</div>
-  <div class="foot">AROHA · A little care on every journey · <a href="/">Get Your AROHA QR</a></div>
+  <div class="foot">Mantra Happy Homes · Powered by AROHA Care · <a href="/society">Society Portal</a></div>
 </div>
 <script>
 const D=${JSON.stringify(payload)};
@@ -159,46 +332,84 @@ function esc(s){return String(s||"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&l
 async function post(url,body){const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json();return{ok:r.ok,j};}
 const heartSvg='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>';
 const shieldSvg='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>';
+const clockSvg='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+const shieldTiny='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>';
+const clockTiny='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+
+function societyHeader(ribbonHtml){
+  return '<div class="society-banner">'+
+    '<div class="soc-eyebrow"><span>✦</span><span>Society Parking Pass</span><span>✦</span></div>'+
+    '<div class="soc-name">Mantra Happy Homes</div>'+
+    '<div class="soc-sub">Safe · Courteous · Privacy-First Gate Access</div>'+
+  '</div>'+
+  '<div class="access-ribbon-wrap">'+ribbonHtml+'</div>';
+}
 
 function render(){
   if(!D.found){
-    root.innerHTML='<h1>Sticker Not Found</h1><p class="sub">This QR sticker is not recognized.</p><a class="btn btn-teal" href="/">Visit AROHA Store</a>';
+    root.innerHTML=societyHeader('<span class="access-ribbon exp">INVALID STICKER</span>')+
+      '<div class="card-body"><h1>Sticker Not Found</h1><p class="sub">This QR sticker is not recognized.</p><a class="btn btn-teal" href="/society">Visit Society Portal</a></div>';
     return;
   }
   const isTemp=D.qrType==="temporary";
-  const badge=D.status==="expired"?'<span class="pill exp">EXPIRED</span>':isTemp?'<span class="pill temp">TEMPORARY PASS</span>':'<span class="pill perm">AROHA CARE</span>';
-  const top='<div class="top"><span>AROHA</span>'+badge+'</div>';
+  const ribbon=D.status==="expired"
+    ?'<span class="access-ribbon exp">EXPIRED ACCESS</span>'
+    :isTemp
+      ?'<span class="access-ribbon temp">'+clockTiny+'<span>TEMPORARY ACCESS</span></span>'
+      :'<span class="access-ribbon perm">'+shieldTiny+'<span>PERMANENT ACCESS</span></span>';
+  const top=societyHeader(ribbon);
 
   if(D.status==="expired"){
     root.innerHTML=top+
-      '<div class="hud"><div class="heart-badge">'+heartSvg+'</div><div><h1>'+(isTemp?'Temporary QR Expired':'Plan Expired')+'</h1><p class="sub">Validity ended</p></div></div>'+
+      '<div class="card-body">'+
+      '<div class="hud"><div class="heart-badge">'+heartSvg+'</div><div><h1>'+(isTemp?'Temporary Pass Expired':'Plan Expired')+'</h1><p class="sub">Validity ended for this Mantra Happy Homes pass</p></div></div>'+
       '<div class="box box-err"><b>इस QR की समय सीमा समाप्त हो चुकी है।</b><br/>अगर आपको Lifetime Permanent QR चाहिए तो <b>${PERMANENT_CONTACT_NUMBER}</b> पर संपर्क करें।</div>'+
-      '<a class="btn btn-teal" href="tel:+91${PERMANENT_CONTACT_NUMBER}">Call ${PERMANENT_CONTACT_NUMBER} for Permanent QR</a>';
+      '<a class="btn btn-teal" href="tel:+91${PERMANENT_CONTACT_NUMBER}">Call ${PERMANENT_CONTACT_NUMBER} for Permanent QR</a>'+
+      '</div>';
     return;
   }
 
   if(D.status==="unclaimed"&&!isTemp){
     root.innerHTML=top+
-      '<div class="hud"><div class="heart-badge teal">'+shieldSvg+'</div><div><h1>Save Your Contacts</h1><p class="sub">Enter your vehicle number, your mobile number, and your family contact details so people can reach you or home when it matters.</p></div></div>'+
+      '<div class="card-body">'+
+      '<div class="hud"><div class="heart-badge teal">'+shieldSvg+'</div><div><h1>Activate Permanent Access</h1><p class="sub">Register your Mantra Happy Homes resident &amp; vehicle details so neighbours or guards can reach you politely.</p></div></div>'+
       '<form id="permForm">'+
-      '<label>Vehicle Number *</label><input id="vehicleNumber" required placeholder="MH12AB1234" style="text-transform:uppercase"/>'+
-      '<label>Mobile Number *</label><input id="mobileNumber" type="tel" required placeholder="10-digit mobile"/>'+
-      '<label>Alternate Number</label><input id="altNumber" type="tel" placeholder="Optional"/>'+
-      '<label>Family Emergency Number</label>'+
-      '<p class="field-hint">Someone waiting at home—so people nearby can call them if you need help.</p>'+
-      '<input id="emergencyNumber" type="tel" placeholder="Optional family contact"/>'+
-      '<button type="submit" class="btn btn-teal" style="margin-top:14px;">Activate QR Sticker</button><div id="msg"></div></form>';
+      '<label for="ownerName">Your Name *</label><input id="ownerName" required maxlength="80" placeholder="e.g. Rajesh Sharma" autocomplete="name"/>'+
+      '<label for="vehicleNumber">Vehicle No. *</label><input id="vehicleNumber" required maxlength="24" placeholder="e.g. MH12AB1234" style="text-transform:uppercase;font-weight:700;letter-spacing:1px"/>'+
+      '<label for="flatNumber">Flat / Villa No. *</label><input id="flatNumber" required maxlength="40" placeholder="e.g. B-402 or Villa 14"/>'+
+      '<div class="grid-2">'+
+        '<div><label for="mobileNumber">Mob. No. *</label><input id="mobileNumber" type="tel" required placeholder="10-digit mobile"/></div>'+
+        '<div><label for="altNumber">Alt No. *</label><input id="altNumber" type="tel" required placeholder="Backup / family no."/></div>'+
+      '</div>'+
+      '<p class="field-hint">Alternate number helps if your primary phone is unreachable during parking or emergency.</p>'+
+      '<label for="residentType">Are you Tenant or Flat / Villa Owner? *</label>'+
+      '<select id="residentType" required>'+
+        '<option value="" disabled selected>Select Tenant or Flat / Villa Owner</option>'+
+        '<option value="owner">Flat / Villa Owner</option>'+
+        '<option value="tenant">Tenant</option>'+
+      '</select>'+
+      '<button type="submit" class="btn btn-teal" style="margin-top:16px;">Activate Permanent Access</button><div id="msg"></div></form>'+
+      '</div>';
     $("permForm").onsubmit=async e=>{
       e.preventDefault();
       const body={
+        ownerName:$("ownerName").value,
         vehicleNumber:$("vehicleNumber").value,
+        flatNumber:$("flatNumber").value,
         mobileNumber:$("mobileNumber").value,
         altNumber:$("altNumber").value,
-        emergencyNumber:$("emergencyNumber").value
+        residentType:$("residentType").value
       };
       const {ok,j}=await post("/api/q/"+encodeURIComponent(D.id)+"/activate-permanent",body);
-      if(!ok){$("msg").innerHTML='<div class="box box-err">'+esc(j.error||"Failed")+'</div>';return;}
-      D.status="active";D.vehicleNumber=j.qr.vehicle_number;D.hasAlt=j.qr.has_alt;D.hasEmergency=j.qr.has_emergency;render();
+      if(!ok){$("msg").innerHTML='<div class="box box-err">'+esc(j.error||"Activation failed")+'</div>';return;}
+      D.status="active";
+      D.ownerName=j.qr.owner_name;
+      D.vehicleNumber=j.qr.vehicle_number;
+      D.flatNumber=j.qr.flat_number;
+      D.residentType=j.qr.resident_type;
+      D.hasAlt=j.qr.has_alt;
+      D.hasEmergency=j.qr.has_emergency;
+      render();
     };
     return;
   }
@@ -206,14 +417,20 @@ function render(){
   if(D.status==="unclaimed"&&isTemp){
     const hrs=[1,2,4,8,12,24,48].map(h=>'<span class="chip'+(h===4?' sel':'')+'" data-h="'+h+'">'+h+'h</span>').join('');
     root.innerHTML=top+
-      '<div class="hud"><div class="heart-badge teal">'+shieldSvg+'</div><div><h1>Activate Temporary QR</h1><p class="sub">Auto-expires when the timer ends.</p></div></div>'+
+      '<div class="card-body">'+
+      '<div class="hud"><div class="heart-badge amber">'+clockSvg+'</div><div><h1>Activate Temporary Access</h1><p class="sub">Visitor pass for Mantra Happy Homes. Auto-expires automatically when timer ends.</p></div></div>'+
       '<form id="tempForm">'+
-      '<label>Mobile Number *</label><input id="tMobile" type="tel" required placeholder="10-digit mobile"/>'+
-      '<label>Alternate Number</label><input id="tAlt" type="tel" placeholder="Optional"/>'+
-      '<label>Expiry Hours *</label>'+
+      '<label for="tVehicleNumber">Vehicle No. *</label><input id="tVehicleNumber" required maxlength="24" placeholder="e.g. MH12AB1234" style="text-transform:uppercase;font-weight:700;letter-spacing:1px"/>'+
+      '<div class="grid-2">'+
+        '<div><label for="tMobile">Mob. No. *</label><input id="tMobile" type="tel" required placeholder="10-digit mobile"/></div>'+
+        '<div><label for="tAlt">Alt No. <span class="opt-tag">(Optional)</span></label><input id="tAlt" type="tel" placeholder="Optional"/></div>'+
+      '</div>'+
+      '<label for="tFlatNumber">Flat / Villa No. <span class="opt-tag">(Optional)</span></label><input id="tFlatNumber" maxlength="40" placeholder="Optional — e.g. Visiting B-402"/>'+
+      '<label for="tHours">Expiry Hours *</label>'+
       '<div class="chips" id="hrChips">'+hrs+'</div>'+
       '<input id="tHours" type="number" step="any" min="0.1" max="720" value="4" required/>'+
-      '<button type="submit" class="btn btn-teal" style="margin-top:14px;">Start Timed QR</button><div id="msg"></div></form>';
+      '<button type="submit" class="btn btn-amber" style="margin-top:16px;">Activate Temporary Access</button><div id="msg"></div></form>'+
+      '</div>';
     document.querySelectorAll("#hrChips .chip").forEach(el=>{
       el.onclick=()=>{
         document.querySelectorAll("#hrChips .chip").forEach(c=>c.classList.remove("sel"));
@@ -224,25 +441,49 @@ function render(){
     $("tempForm").onsubmit=async e=>{
       e.preventDefault();
       const body={
+        vehicleNumber:$("tVehicleNumber").value,
         mobileNumber:$("tMobile").value,
         altNumber:$("tAlt").value,
+        flatNumber:$("tFlatNumber").value,
         durationHours:Number($("tHours").value)
       };
       const {ok,j}=await post("/api/q/"+encodeURIComponent(D.id)+"/activate-temporary",body);
-      if(!ok){$("msg").innerHTML='<div class="box box-err">'+esc(j.error||"Failed")+'</div>';return;}
-      D.status="active";D.hasAlt=j.qr.has_alt;D.expiresAt=j.qr.expires_at;render();
+      if(!ok){$("msg").innerHTML='<div class="box box-err">'+esc(j.error||"Activation failed")+'</div>';return;}
+      D.status="active";
+      D.vehicleNumber=j.qr.vehicle_number;
+      D.flatNumber=j.qr.flat_number;
+      D.hasAlt=j.qr.has_alt;
+      D.expiresAt=j.qr.expires_at;
+      render();
     };
     return;
   }
 
-  const plate=D.vehicleNumber?'<div class="plate">'+esc(D.vehicleNumber)+'</div>':"";
-  const expBox=D.expiresAt?'<div class="timer"><span>VALID UNTIL</span><span>'+esc(new Date(D.expiresAt).toLocaleString())+'</span></div>':"";
+  const plate=D.vehicleNumber
+    ?'<div class="plate-card"><div class="plate-ind"><span class="plate-ind-dot"></span><span>IND</span></div><div class="plate-num">'+esc(D.vehicleNumber)+'</div></div>'
+    :"";
+
+  const chips=[];
+  if(D.ownerName){
+    chips.push('<div class="info-chip"><div class="info-chip-k">Resident Name</div><div class="info-chip-v">'+esc(D.ownerName)+'</div></div>');
+  }
+  if(D.flatNumber){
+    chips.push('<div class="info-chip"><div class="info-chip-k">'+(isTemp?'Visiting Flat / Villa':'Flat / Villa No.')+'</div><div class="info-chip-v">'+esc(D.flatNumber)+'</div></div>');
+  }
+  if(D.residentType){
+    const isOwner=D.residentType==="owner";
+    chips.push('<div class="info-chip"><div class="info-chip-k">Resident Status</div><div class="info-chip-v"><span class="role-tag '+(isOwner?'owner':'tenant')+'">'+(isOwner?'Flat / Villa Owner':'Tenant')+'</span></div></div>');
+  }
+  const infoStrip=chips.length?'<div class="info-strip">'+chips.join("")+'</div>':"";
+  const expBox=D.expiresAt?'<div class="timer"><span>TEMPORARY PASS VALID UNTIL</span><span>'+esc(new Date(D.expiresAt).toLocaleString())+'</span></div>':"";
+
   root.innerHTML=top+
-    '<div class="hud"><div class="heart-badge">'+heartSvg+'</div><div><h1>Two ways to connect</h1><p class="sub">Choose the contact option you need below. Calls only begin when you tap a button.</p></div></div>'+
-    plate+expBox+
+    '<div class="card-body">'+
+    '<div class="hud"><div class="heart-badge">'+heartSvg+'</div><div><h1>Mantra Happy Homes Access</h1><p class="sub">Choose a contact option below. Private phone numbers stay hidden until you tap to call.</p></div></div>'+
+    plate+infoStrip+expBox+
     '<div class="moment-box moment-parking">'+
       '<div class="moment-label">Parking Issue or Blocked Way?</div>'+
-      '<p class="moment-copy">Sometimes one polite call is all it takes to resolve a parking issue.</p>'+
+      '<p class="moment-copy">One polite call helps resolve colony parking smoothly.</p>'+
       '<button class="btn btn-teal" id="callMain">'+(isTemp?'Call Primary':'Call Owner Politely')+'</button>'+
       (D.hasAlt?'<button class="btn btn-soft" id="callAlt">Call Alternate Number</button>':'')+
     '</div>'+
@@ -252,7 +493,8 @@ function render(){
         '<p class="moment-copy">Someone at home may be waiting to hear from them. Tap below to call their saved family contact.</p>'+
         '<button class="btn btn-coral" id="callEmg">Call Waiting Family Now</button>'+
       '</div>':'')+
-    '<div id="callOut"></div>';
+    '<div id="callOut"></div>'+
+    '</div>';
 
   async function dial(targetType){
     const out=$("callOut");
@@ -291,13 +533,13 @@ async function renderOrderHubHtml({ order, qrs, baseUrl }) {
         <div class="sticker-card">
           <div class="sc-top">
             <span>Sticker #${i + 1}</span>
-            <span class="pill ${q.qr_type === 'temporary' ? 'pill-gold' : 'pill-teal'}">${escapeHtml(q.qr_type.toUpperCase())}</span>
+            <span class="pill ${q.qr_type === 'temporary' ? 'pill-gold' : 'pill-teal'}">${escapeHtml(q.qr_type === 'temporary' ? 'TEMPORARY ACCESS' : 'PERMANENT ACCESS')}</span>
           </div>
           <div class="qr-box" id="svgWrap-${escapeHtml(q.id)}">${svg}</div>
           <div class="sc-actions">
             <a class="btn btn-teal btn-sm js-dl-png" data-qrid="${escapeHtml(q.id)}" href="/api/qrs/${encodeURIComponent(q.id)}/download?format=png" download="sticker-${escapeHtml(q.id)}.png">Download PNG</a>
             <a class="btn btn-soft btn-sm" href="/api/qrs/${encodeURIComponent(q.id)}/download?format=svg" download="sticker-${escapeHtml(q.id)}.svg">SVG</a>
-            <a class="btn btn-coral btn-sm" href="/q/${encodeURIComponent(q.id)}" target="_blank">Save Contacts</a>
+            <a class="btn btn-coral btn-sm" href="/q/${encodeURIComponent(q.id)}" target="_blank">Activate QR</a>
           </div>
         </div>
       `);
@@ -323,8 +565,8 @@ async function renderOrderHubHtml({ order, qrs, baseUrl }) {
 
   const topSub = isPaid
     ? order.qr_type === 'temporary'
-      ? 'Download PNG / SVG or print your A4 sheet. Scan each Temporary QR once to enter a mobile number and choose its active hours.'
-      : 'Download PNG / SVG or print your A4 sheet. Scan each sticker once to save your vehicle, mobile, and family emergency contact.'
+      ? 'Mantra Happy Homes Temporary Access stickers ready. Scan each QR once to enter vehicle number, mobile, optional alternate/flat number, and active hours.'
+      : 'Mantra Happy Homes Permanent Access stickers ready. Scan each QR once to save name, vehicle number, flat/villa number, mobile, alternate number, and owner/tenant status.'
     : isFailed
       ? 'We could not verify this UPI payment. If money was deducted, message us on WhatsApp with your Order ID.'
       : 'Your payment confirmation is received. Wait 2–5 minutes for automatic unlock, or message us on WhatsApp for instant approval.';
@@ -449,7 +691,7 @@ body{
 .stickers{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
 .sticker-card{background:var(--white);border:1px solid var(--border);border-radius:20px;padding:16px;text-align:center;box-shadow:0 12px 30px -16px rgba(20,43,59,.1)}
 .sc-top{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:700;margin-bottom:10px}
-.qr-box{width:220px;margin:0 auto 12px;border-radius:14px;overflow:hidden;box-shadow:0 8px 20px -10px rgba(20,43,59,.15)}
+.qr-box{width:225px;margin:0 auto 12px;border-radius:14px;overflow:hidden;box-shadow:0 8px 20px -10px rgba(20,43,59,.15)}
 .qr-box svg{width:100%;height:auto;display:block}
 .sc-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 .btn{border:0;border-radius:999px;padding:10px 16px;font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:background .2s}
@@ -463,7 +705,7 @@ body{
 </head>
 <body>
 <div class="wrap">
-  <div class="brand-row"><span class="brand-dot">QR</span><span>AROHA · Order Hub</span></div>
+  <div class="brand-row"><span class="brand-dot">QR</span><span>Mantra Happy Homes · AROHA Order Hub</span></div>
   <div class="topbar">
     <div>
       ${topPill}
@@ -563,7 +805,7 @@ async function renderPrintSheetHtml(qrs, baseUrl) {
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<title>Print QR Stickers — AROHA</title>
+<title>Print QR Stickers — Mantra Happy Homes · AROHA</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,Arial,sans-serif;background:#F6F3EC;color:#142B3B}
@@ -577,7 +819,7 @@ body{margin:0;font-family:system-ui,Arial,sans-serif;background:#F6F3EC;color:#1
 </head>
 <body>
 <div class="bar">
-  <div><b>AROHA Sticker Sheet</b> · ${qrs.length} QR(s) · ${escapeHtml(baseUrl)}</div>
+  <div><b>Mantra Happy Homes · AROHA Sticker Sheet</b> · ${qrs.length} QR(s) · ${escapeHtml(baseUrl)}</div>
   <button onclick="window.print()">Print / Save PDF</button>
 </div>
 <div class="grid">${cards.join('')}</div>

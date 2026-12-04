@@ -505,3 +505,168 @@ test('AROHA Tier-2 Society Page (/society): free Permanent & Temporary QRs alway
   assert.equal(dash.stats.societyFreeOrders, 2);
   assert.equal(dash.stats.freeCouponOrders, 0);
 });
+
+test('Mantra Happy Homes Stickers & Activation Fields (Permanent & Temporary)', async (t) => {
+  const app = createApp({
+    dbPath: ':memory:',
+    adminPasscode: 'testpass99',
+  });
+  const server = app.listen(0);
+  t.after(async () => {
+    await new Promise((r) => server.close(r));
+    app.locals.store.close();
+  });
+
+  const { port } = server.address();
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  // 1. Create 1 Permanent and 1 Temporary QR
+  const permCk = await fetch(`${baseUrl}/api/orders/checkout`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ bundleId: 'society_perm_test' }),
+  });
+  assert.equal(permCk.status, 201);
+  const permOrder = await permCk.json();
+  const permQr = app.locals.store.listQrs({ orderId: permOrder.orderId })[0];
+
+  const tempCk = await fetch(`${baseUrl}/api/orders/checkout`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ bundleId: 'society_temp_test' }),
+  });
+  assert.equal(tempCk.status, 201);
+  const tempOrder = await tempCk.json();
+  const tempQr = app.locals.store.listQrs({ orderId: tempOrder.orderId })[0];
+
+  // 2. Verify SVG & PNG downloads include Mantra Happy Homes + PERMANENT ACCESS / TEMPORARY ACCESS
+  const permSvg = await (await fetch(`${baseUrl}/api/qrs/${permQr.id}/download?format=svg`)).text();
+  assert.ok(permSvg.includes('Mantra Happy Homes'));
+  assert.ok(permSvg.includes('PERMANENT ACCESS'));
+  assert.ok(permSvg.includes('SCAN TO REACH'));
+  assert.ok(permSvg.includes('Call Family'));
+
+  const tempSvg = await (await fetch(`${baseUrl}/api/qrs/${tempQr.id}/download?format=svg`)).text();
+  assert.ok(tempSvg.includes('Mantra Happy Homes'));
+  assert.ok(tempSvg.includes('TEMPORARY ACCESS'));
+  assert.ok(tempSvg.includes('SCAN TO REACH'));
+  assert.ok(tempSvg.includes('Call Family'));
+
+  const permPngRes = await fetch(`${baseUrl}/api/qrs/${permQr.id}/download?format=png`);
+  assert.equal(permPngRes.status, 200);
+  assert.equal(permPngRes.headers.get('content-type'), 'image/png');
+  const permPngBuf = Buffer.from(await permPngRes.arrayBuffer());
+  assert.deepEqual(permPngBuf.subarray(0, 4), Buffer.from([137, 80, 78, 71]));
+
+  const tempPngRes = await fetch(`${baseUrl}/api/qrs/${tempQr.id}/download?format=png`);
+  assert.equal(tempPngRes.status, 200);
+  const tempPngBuf = Buffer.from(await tempPngRes.arrayBuffer());
+  assert.deepEqual(tempPngBuf.subarray(0, 4), Buffer.from([137, 80, 78, 71]));
+
+  // 3. Scan page contains Mantra Happy Homes header, Access Labels, and Exact Requested Form Fields
+  const permScanHtml = await (await fetch(`${baseUrl}/q/${permQr.id}`)).text();
+  assert.ok(permScanHtml.includes('Mantra Happy Homes'));
+  assert.ok(permScanHtml.includes('PERMANENT ACCESS'));
+  assert.ok(permScanHtml.includes('Your Name'));
+  assert.ok(permScanHtml.includes('Vehicle No.'));
+  assert.ok(permScanHtml.includes('Flat / Villa No.'));
+  assert.ok(permScanHtml.includes('Mob. No.'));
+  assert.ok(permScanHtml.includes('Alt No.'));
+  assert.ok(permScanHtml.includes('Are you Tenant or Flat / Villa Owner?'));
+  assert.ok(permScanHtml.includes('Flat / Villa Owner'));
+  assert.ok(permScanHtml.includes('Tenant'));
+
+  const tempScanHtml = await (await fetch(`${baseUrl}/q/${tempQr.id}`)).text();
+  assert.ok(tempScanHtml.includes('Mantra Happy Homes'));
+  assert.ok(tempScanHtml.includes('TEMPORARY ACCESS'));
+  assert.ok(tempScanHtml.includes('Vehicle No.'));
+  assert.ok(tempScanHtml.includes('Mob. No.'));
+  assert.ok(tempScanHtml.includes('(Optional)'));
+  assert.ok(tempScanHtml.includes('Flat / Villa No.'));
+
+  // 4. Reject invalid residentType on permanent activation
+  const badResType = await fetch(`${baseUrl}/api/q/${permQr.id}/activate-permanent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      ownerName: 'Rohan Mehta',
+      vehicleNumber: 'RJ14AB4321',
+      flatNumber: 'B-402',
+      mobileNumber: '9876543210',
+      altNumber: '9876543219',
+      residentType: 'guest',
+    }),
+  });
+  assert.equal(badResType.status, 400);
+
+  // 5. Activate Permanent QR with all new Mantra Happy Homes fields
+  const actPerm = await fetch(`${baseUrl}/api/q/${permQr.id}/activate-permanent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      ownerName: 'Rohan Mehta',
+      vehicleNumber: 'rj14ab4321',
+      flatNumber: 'Villa 14',
+      mobileNumber: '9876543210',
+      altNumber: '9876543219',
+      residentType: 'owner',
+    }),
+  });
+  assert.equal(actPerm.status, 201);
+  const permBody = await actPerm.json();
+  assert.equal(permBody.qr.owner_name, 'Rohan Mehta');
+  assert.equal(permBody.qr.vehicle_number, 'RJ14AB4321');
+  assert.equal(permBody.qr.flat_number, 'Villa 14');
+  assert.equal(permBody.qr.resident_type, 'owner');
+  assert.equal(permBody.qr.has_alt, true);
+  assert.equal(permBody.qr.mobile_number, undefined);
+
+  // 6. Activate Temporary QR with vehicleNumber, mobileNumber, optional altNumber & flatNumber
+  const actTemp = await fetch(`${baseUrl}/api/q/${tempQr.id}/activate-temporary`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      vehicleNumber: 'dl08ca1122',
+      mobileNumber: '9811122334',
+      altNumber: '',
+      flatNumber: 'A-105',
+      durationHours: 6,
+    }),
+  });
+  assert.equal(actTemp.status, 201);
+  const tempBody = await actTemp.json();
+  assert.equal(tempBody.qr.vehicle_number, 'DL08CA1122');
+  assert.equal(tempBody.qr.flat_number, 'A-105');
+  assert.equal(tempBody.qr.has_alt, false);
+
+  // 7. Admin dashboard, CSV export & Reset reflect new fields cleanly
+  const loginRes = await fetch(`${baseUrl}/api/admin/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ passcode: 'testpass99' }),
+  });
+  const cookie = loginRes.headers.get('set-cookie').split(';')[0];
+
+  const dash = await (await fetch(`${baseUrl}/api/admin/dashboard`, { headers: { Cookie: cookie } })).json();
+  const dashPerm = dash.qrs.find((q) => q.id === permQr.id);
+  assert.equal(dashPerm.owner_name, 'Rohan Mehta');
+  assert.equal(dashPerm.flat_number, 'Villa 14');
+  assert.equal(dashPerm.resident_type, 'owner');
+  assert.equal(dashPerm.mobile_number, '+919876543210');
+
+  const csvText = await (await fetch(`${baseUrl}/api/admin/qrs/export.csv`, { headers: { Cookie: cookie } })).text();
+  assert.ok(csvText.includes('owner_name,vehicle_number,flat_number,resident_type'));
+  assert.ok(csvText.includes('Rohan Mehta,RJ14AB4321,Villa 14,owner'));
+  assert.ok(csvText.includes('DL08CA1122,A-105'));
+
+  const resetRes = await fetch(`${baseUrl}/api/admin/qrs/${permQr.id}/reset`, {
+    method: 'POST',
+    headers: { Cookie: cookie },
+  });
+  assert.equal(resetRes.status, 200);
+  const resetQr = (await resetRes.json()).qr;
+  assert.equal(resetQr.status, 'unclaimed');
+  assert.equal(resetQr.owner_name, '');
+  assert.equal(resetQr.flat_number, '');
+  assert.equal(resetQr.resident_type, '');
+});

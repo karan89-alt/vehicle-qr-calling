@@ -71,6 +71,14 @@ function createRateLimiter({ windowMs, max }) {
   };
 }
 
+function normalizeResidentType(raw) {
+  const s = String(raw || '').trim().toLowerCase();
+  if (!s) return '';
+  if (s === 'tenant') return 'tenant';
+  if (s === 'owner' || s === 'flat/villa owner' || s === 'flat / villa owner') return 'owner';
+  return null;
+}
+
 function escapeCsv(val) {
   const s = String(val ?? '');
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -533,9 +541,31 @@ function createApp({ dbPath, adminPasscode, sessionSecret, freeCoupons, freeAcce
 
   // ---- QR Claim & Calling Endpoints ----
   app.post('/api/q/:id/activate-permanent', (req, res) => {
-    const { vehicleNumber, mobileNumber, altNumber = '', emergencyNumber = '' } = req.body || {};
+    const {
+      ownerName,
+      vehicleNumber,
+      flatNumber,
+      residentType,
+      mobileNumber,
+      altNumber = '',
+      emergencyNumber = '',
+    } = req.body || {};
+
+    if (ownerName !== undefined && String(ownerName).trim().length < 2) {
+      return res.status(400).json({ error: 'Please enter your name' });
+    }
     if (!vehicleNumber || String(vehicleNumber).trim().length < 4) {
       return res.status(400).json({ error: 'Valid vehicle number is required' });
+    }
+    if (flatNumber !== undefined && !String(flatNumber).trim()) {
+      return res.status(400).json({ error: 'Valid Flat / Villa number is required' });
+    }
+    let normResidentType = null;
+    if (residentType !== undefined) {
+      normResidentType = normalizeResidentType(residentType);
+      if (!normResidentType) {
+        return res.status(400).json({ error: 'Please select Tenant or Flat / Villa Owner' });
+      }
     }
     if (!isValidPhone(mobileNumber)) {
       return res.status(400).json({ error: 'Valid 10-digit mobile number is required' });
@@ -548,7 +578,10 @@ function createApp({ dbPath, adminPasscode, sessionSecret, freeCoupons, freeAcce
     }
 
     const result = store.activatePermanentQr(req.params.id, {
+      ownerName: ownerName ? String(ownerName).trim().slice(0, 80) : null,
       vehicleNumber,
+      flatNumber: flatNumber ? String(flatNumber).trim().slice(0, 40) : null,
+      residentType: normResidentType,
       mobileNumber: normalizePhone(mobileNumber),
       altNumber: String(altNumber).trim() ? normalizePhone(altNumber) : null,
       emergencyNumber: String(emergencyNumber).trim() ? normalizePhone(emergencyNumber) : null,
@@ -563,7 +596,16 @@ function createApp({ dbPath, adminPasscode, sessionSecret, freeCoupons, freeAcce
   });
 
   app.post('/api/q/:id/activate-temporary', (req, res) => {
-    const { mobileNumber, altNumber = '', durationHours = 4 } = req.body || {};
+    const {
+      vehicleNumber,
+      mobileNumber,
+      altNumber = '',
+      flatNumber = '',
+      durationHours = 4,
+    } = req.body || {};
+    if (vehicleNumber !== undefined && String(vehicleNumber).trim().length < 4) {
+      return res.status(400).json({ error: 'Valid vehicle number is required' });
+    }
     if (!isValidPhone(mobileNumber)) {
       return res.status(400).json({ error: 'Valid 10-digit mobile number is required' });
     }
@@ -576,8 +618,10 @@ function createApp({ dbPath, adminPasscode, sessionSecret, freeCoupons, freeAcce
     }
 
     const result = store.activateTemporaryQr(req.params.id, {
+      vehicleNumber: vehicleNumber ? String(vehicleNumber) : null,
       mobileNumber: normalizePhone(mobileNumber),
       altNumber: String(altNumber).trim() ? normalizePhone(altNumber) : null,
+      flatNumber: String(flatNumber).trim() ? String(flatNumber).trim().slice(0, 40) : null,
       durationHours: hrs,
     });
 
@@ -719,7 +763,13 @@ function createApp({ dbPath, adminPasscode, sessionSecret, freeCoupons, freeAcce
   });
 
   app.post('/api/admin/qrs/temporary', requireAdmin, (req, res) => {
-    const { mobileNumber = '', altNumber = '', durationHours = '' } = req.body || {};
+    const {
+      vehicleNumber = '',
+      flatNumber = '',
+      mobileNumber = '',
+      altNumber = '',
+      durationHours = '',
+    } = req.body || {};
     let normMobile = null;
     let normAlt = null;
     let hrs = null;
@@ -741,6 +791,8 @@ function createApp({ dbPath, adminPasscode, sessionSecret, freeCoupons, freeAcce
     const created = store.createQrs({
       qrType: 'temporary',
       quantity: 1,
+      vehicleNumber: String(vehicleNumber).trim() || null,
+      flatNumber: String(flatNumber).trim() || null,
       mobileNumber: normMobile,
       altNumber: normAlt,
       durationHours: hrs,
@@ -773,7 +825,9 @@ function createApp({ dbPath, adminPasscode, sessionSecret, freeCoupons, freeAcce
   app.get('/api/admin/qrs/export.csv', requireAdmin, (req, res) => {
     const qrs = store.listQrs({ qrType: req.query.type ? String(req.query.type) : '' });
     const baseUrl = resolveBaseUrl(req);
-    const lines = ['id,order_id,type,status,scan_url,vehicle_number,expires_at,created_at'];
+    const lines = [
+      'id,order_id,type,status,scan_url,owner_name,vehicle_number,flat_number,resident_type,expires_at,created_at',
+    ];
     for (const q of qrs) {
       lines.push(
         [
@@ -782,7 +836,10 @@ function createApp({ dbPath, adminPasscode, sessionSecret, freeCoupons, freeAcce
           q.qr_type,
           q.status,
           `${baseUrl}/q/${q.id}`,
+          q.owner_name || '',
           q.vehicle_number,
+          q.flat_number || '',
+          q.resident_type || '',
           q.expires_at || '',
           q.created_at,
         ]

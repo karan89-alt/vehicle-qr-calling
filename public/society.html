@@ -1058,26 +1058,26 @@
 
         <div class="qr-types-grid">
           <article class="qr-type-box is-perm" data-reveal>
-            <span class="pill pill-teal">01 · PERMANENT RESIDENT QR</span>
+            <span class="pill pill-teal">01 · PERMANENT ACCESS</span>
             <h3>For Families Living in the Society</h3>
-            <p>Placed once inside a resident's car windshield or two-wheeler visor. Stays active long-term for both colony parking and highway travel.</p>
+            <p>Branded for Mantra Happy Homes and placed inside a resident's windshield or visor with a prominent PERMANENT ACCESS badge.</p>
             <ul class="usecase-list">
-              <li><span class="uc-mark">✓</span><span>Saves <b>Vehicle Number</b> + <b>Owner Mobile</b> + <b>Alternate Number</b></span></li>
-              <li><span class="uc-mark">✓</span><span>Includes <b>Family Emergency Contact</b> when family members travel outside</span></li>
+              <li><span class="uc-mark">✓</span><span>Saves <b>Your Name</b> + <b>Vehicle No.</b> + <b>Flat / Villa No.</b></span></li>
+              <li><span class="uc-mark">✓</span><span>Captures <b>Mob. No.</b>, <b>Alt No.</b> &amp; <b>Tenant / Flat / Villa Owner</b> status</span></li>
               <li><span class="uc-mark">✓</span><span>Guards &amp; neighbours can call anytime if a lane or gate is blocked</span></li>
               <li><span class="uc-mark">✓</span><span>Private phone digits stay hidden on the sticker</span></li>
             </ul>
           </article>
 
           <article class="qr-type-box is-temp" data-reveal>
-            <span class="pill pill-gold">02 · TEMPORARY VISITOR QR</span>
+            <span class="pill pill-gold">02 · TEMPORARY ACCESS</span>
             <h3>For Guests, Occasions &amp; Short Visits</h3>
-            <p>Handed at the society main gate or kept ready for family functions, weddings, electricians, plumbers, and short-term guests.</p>
+            <p>Handed at the society main gate with a clear TEMPORARY ACCESS badge for guests, functions, electricians, and delivery visits.</p>
             <ul class="usecase-list">
+              <li><span class="uc-mark">✓</span><span>Saves <b>Vehicle No.</b> + <b>Mob. No.</b> + optional <b>Alt No.</b> &amp; <b>Flat / Villa No.</b></span></li>
               <li><span class="uc-mark">✓</span><span>Set custom expiry on first scan: <b>1h, 2h, 4h, 8h, 12h, 24h or 48h</b></span></li>
               <li><span class="uc-mark">✓</span><span>Once the hours end, the QR <b>automatically expires</b> — guest privacy stays protected</span></li>
               <li><span class="uc-mark">✓</span><span>Ideal for occasional visitors who don't need a permanent sticker</span></li>
-              <li><span class="uc-mark">✓</span><span>Supports primary + optional alternate number for the visit duration</span></li>
             </ul>
           </article>
         </div>
@@ -1135,7 +1135,7 @@
         <div class="optional-meta-card" data-reveal>
           <div class="field-group">
             <label for="socName">Society / Colony Name (Optional)</label>
-            <input id="socName" placeholder="e.g. Shanti Niketan Colony, Dehradun" autocomplete="organization" />
+            <input id="socName" placeholder="e.g. Mantra Happy Homes" autocomplete="organization" />
           </div>
           <div class="field-group">
             <label for="socPhone">Your Mobile Number (Optional)</label>
@@ -1148,9 +1148,9 @@
           <div class="hub-col">
             <div class="hub-col-head">
               <div>
-                <span class="pill pill-teal">PERMANENT · NO EXPIRY</span>
+                <span class="pill pill-teal">PERMANENT ACCESS · NO EXPIRY</span>
                 <h3>Resident Permanent QRs</h3>
-                <p>For colony residents' cars &amp; two-wheelers. Includes vehicle number &amp; family emergency contact.</p>
+                <p>For colony residents' cars &amp; two-wheelers. Collects name, vehicle no., flat/villa no., mobile, alternate no. &amp; tenant/owner status.</p>
               </div>
             </div>
             <div id="permList" style="display:grid;gap:12px;"></div>
@@ -1160,9 +1160,9 @@
           <div class="hub-col">
             <div class="hub-col-head">
               <div>
-                <span class="pill pill-gold">TEMPORARY · AUTO-EXPIRING</span>
+                <span class="pill pill-gold">TEMPORARY ACCESS · AUTO-EXPIRING</span>
                 <h3>Visitor &amp; Occasion Temporary QRs</h3>
-                <p>For guests, functions &amp; service visits. Auto-expires after chosen hours (1h–48h).</p>
+                <p>For guests, functions &amp; service visits. Collects vehicle no., mobile, optional alternate/flat no. &amp; expiry hours (1h–48h).</p>
               </div>
             </div>
             <div id="tempList" style="display:grid;gap:12px;"></div>
@@ -1244,7 +1244,7 @@
     const SOCIETY_FAQS = [
       {
         q: 'How is the Permanent QR different from the Temporary Visitor QR?',
-        a: 'A Permanent QR is meant for people living in the society — it saves the vehicle number, owner mobile, alternate number, and a family emergency contact with no expiry. A Temporary QR is meant for guests, functions, or service vehicles — the visitor or guard enters a mobile number and picks expiry hours (1h to 48h), after which the QR automatically expires.'
+        a: 'A Permanent Access QR is meant for residents living in Mantra Happy Homes — it saves Your Name, Vehicle No., Flat/Villa No., Mob. No., Alt No., and whether you are a Tenant or Flat / Villa Owner with no expiry. A Temporary Access QR is meant for guests, functions, or service vehicles — it captures Vehicle No., Mob. No., optional Alt No. & Flat/Villa No., and expiry hours (1h to 48h), after which the QR automatically expires.'
       },
       {
         q: 'How do we test both QR types right now?',

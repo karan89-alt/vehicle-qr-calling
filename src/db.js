@@ -102,7 +102,10 @@ function createStore(explicitDbPath) {
       order_id TEXT REFERENCES orders(id) ON DELETE SET NULL,
       qr_type TEXT NOT NULL CHECK (qr_type IN ('permanent', 'temporary')),
       status TEXT NOT NULL DEFAULT 'unclaimed' CHECK (status IN ('unclaimed', 'active', 'expired')),
+      owner_name TEXT,
       vehicle_number TEXT,
+      flat_number TEXT,
+      resident_type TEXT,
       mobile_number TEXT,
       alt_number TEXT,
       emergency_number TEXT,
@@ -150,6 +153,15 @@ function createStore(explicitDbPath) {
   if (!qrCols.includes('order_id')) {
     db.exec('ALTER TABLE qr_codes ADD COLUMN order_id TEXT REFERENCES orders(id) ON DELETE SET NULL;');
   }
+  if (!qrCols.includes('owner_name')) {
+    db.exec('ALTER TABLE qr_codes ADD COLUMN owner_name TEXT;');
+  }
+  if (!qrCols.includes('flat_number')) {
+    db.exec('ALTER TABLE qr_codes ADD COLUMN flat_number TEXT;');
+  }
+  if (!qrCols.includes('resident_type')) {
+    db.exec('ALTER TABLE qr_codes ADD COLUMN resident_type TEXT;');
+  }
   db.exec('CREATE INDEX IF NOT EXISTS idx_qr_order ON qr_codes(order_id);');
 
   const orderCols = db.prepare('PRAGMA table_info(orders)').all().map((c) => c.name);
@@ -184,7 +196,10 @@ function createStore(explicitDbPath) {
       order_id: row.order_id || null,
       qr_type: row.qr_type,
       status: effectiveStatus,
+      owner_name: row.owner_name || '',
       vehicle_number: row.vehicle_number || '',
+      flat_number: row.flat_number || '',
+      resident_type: row.resident_type || '',
       mobile_masked: row.mobile_number ? maskPhone(row.mobile_number) : '',
       alt_masked: row.alt_number ? maskPhone(row.alt_number) : '',
       emergency_masked: row.emergency_number ? maskPhone(row.emergency_number) : '',
@@ -218,6 +233,8 @@ function createStore(explicitDbPath) {
     qrType = 'permanent',
     quantity = 1,
     orderId = null,
+    vehicleNumber = null,
+    flatNumber = null,
     mobileNumber = null,
     altNumber = null,
     durationHours = null,
@@ -233,8 +250,8 @@ function createStore(explicitDbPath) {
 
     const insert = db.prepare(`
       INSERT INTO qr_codes (
-        id, order_id, qr_type, status, mobile_number, alt_number, duration_hours, expires_at, created_at, activated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        id, order_id, qr_type, status, vehicle_number, flat_number, mobile_number, alt_number, duration_hours, expires_at, created_at, activated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     const created = [];
@@ -245,6 +262,8 @@ function createStore(explicitDbPath) {
         orderId,
         qrType,
         preActiveTemp ? 'active' : 'unclaimed',
+        preActiveTemp && vehicleNumber ? normalizeVehicleNumber(vehicleNumber) : null,
+        preActiveTemp && flatNumber ? String(flatNumber).trim() : null,
         preActiveTemp ? mobileNumber : null,
         preActiveTemp ? altNumber || null : null,
         hrs,
@@ -474,7 +493,18 @@ function createStore(explicitDbPath) {
     return rows.map((r) => formatRow(r, includeNumbers));
   }
 
-  function activatePermanentQr(id, { vehicleNumber, mobileNumber, altNumber, emergencyNumber }) {
+  function activatePermanentQr(
+    id,
+    {
+      ownerName = null,
+      vehicleNumber,
+      flatNumber = null,
+      residentType = null,
+      mobileNumber,
+      altNumber,
+      emergencyNumber,
+    }
+  ) {
     const existing = getQrInternal(id);
     if (!existing) return { ok: false, reason: 'not_found' };
     if (existing.qr_type !== 'permanent') return { ok: false, reason: 'wrong_type' };
@@ -490,7 +520,10 @@ function createStore(explicitDbPath) {
       .prepare(`
         UPDATE qr_codes
         SET status = 'active',
+            owner_name = ?,
             vehicle_number = ?,
+            flat_number = ?,
+            resident_type = ?,
             mobile_number = ?,
             alt_number = ?,
             emergency_number = ?,
@@ -499,7 +532,10 @@ function createStore(explicitDbPath) {
         WHERE id = ? AND status = 'unclaimed'
       `)
       .run(
+        ownerName ? String(ownerName).trim() : null,
         normalizeVehicleNumber(vehicleNumber),
+        flatNumber ? String(flatNumber).trim() : null,
+        residentType ? String(residentType).trim() : null,
         mobileNumber,
         altNumber || null,
         emergencyNumber || null,
@@ -512,7 +548,10 @@ function createStore(explicitDbPath) {
     return { ok: true, qr: getQrPublic(id) };
   }
 
-  function activateTemporaryQr(id, { mobileNumber, altNumber, durationHours }) {
+  function activateTemporaryQr(
+    id,
+    { vehicleNumber = null, mobileNumber, altNumber, flatNumber = null, durationHours }
+  ) {
     const existing = getQrInternal(id);
     if (!existing) return { ok: false, reason: 'not_found' };
     if (existing.qr_type !== 'temporary') return { ok: false, reason: 'wrong_type' };
@@ -522,11 +561,14 @@ function createStore(explicitDbPath) {
     const nowIso = new Date(nowMs).toISOString();
     const hrs = Math.min(Math.max(Number(durationHours) || 4, 0.1), 720);
     const expiresAt = new Date(nowMs + hrs * 3600 * 1000).toISOString();
+    const normVehicle = vehicleNumber ? normalizeVehicleNumber(vehicleNumber) : '';
 
     const info = db
       .prepare(`
         UPDATE qr_codes
         SET status = 'active',
+            vehicle_number = ?,
+            flat_number = ?,
             mobile_number = ?,
             alt_number = ?,
             duration_hours = ?,
@@ -534,7 +576,16 @@ function createStore(explicitDbPath) {
             activated_at = ?
         WHERE id = ? AND status = 'unclaimed'
       `)
-      .run(mobileNumber, altNumber || null, hrs, expiresAt, nowIso, id);
+      .run(
+        normVehicle || null,
+        flatNumber ? String(flatNumber).trim() : null,
+        mobileNumber,
+        altNumber || null,
+        hrs,
+        expiresAt,
+        nowIso,
+        id
+      );
 
     if (info.changes === 0) return { ok: false, reason: 'already_claimed' };
     return { ok: true, qr: getQrPublic(id) };
@@ -545,7 +596,10 @@ function createStore(explicitDbPath) {
       .prepare(`
         UPDATE qr_codes
         SET status = 'unclaimed',
+            owner_name = NULL,
             vehicle_number = NULL,
+            flat_number = NULL,
+            resident_type = NULL,
             mobile_number = NULL,
             alt_number = NULL,
             emergency_number = NULL,
@@ -602,7 +656,7 @@ function createStore(explicitDbPath) {
   function listRecentCalls(limit = 50) {
     return db
       .prepare(`
-        SELECT c.id, c.qr_id, c.target_type, c.called_at, q.qr_type, q.vehicle_number
+        SELECT c.id, c.qr_id, c.target_type, c.called_at, q.qr_type, q.vehicle_number, q.owner_name, q.flat_number, q.resident_type
         FROM call_logs c
         JOIN qr_codes q ON q.id = c.qr_id
         ORDER BY c.id DESC
