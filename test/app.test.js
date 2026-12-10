@@ -176,7 +176,8 @@ test('AROHA MVP: Hidden Secrets, UPI Phone Verification, Admin Approval, Funnel 
   const svgText = await svgDl.text();
   assert.ok(svgText.includes('MANTRA HAPPY HOMES'));
   assert.ok(svgText.includes('PERMANENT ACCESS'));
-  assert.ok(svgText.includes('TAP TO CALL'));
+  assert.ok(svgText.includes('Scan to Connect'));
+  assert.ok(svgText.includes('data:image/jpeg;base64,'));
 
   // 7. Reject Order Flow
   const ckRej = await fetch(`${baseUrl}/api/orders/checkout`, {
@@ -340,7 +341,9 @@ test('AROHA Temporary Free Access Mode (default): anyone can generate & download
 
   const svgDl = await fetch(`${baseUrl}/api/qrs/${qrs[0].id}/download?format=svg`);
   assert.equal(svgDl.status, 200);
-  assert.ok((await svgDl.text()).includes('SCAN TO REACH'));
+  const svgBody = await svgDl.text();
+  assert.ok(svgBody.includes('Mantra Happy Homes'));
+  assert.ok(svgBody.includes('data:image/jpeg;base64,'));
 
   // 5. Activated QR works end-to-end
   const actRes = await fetch(`${baseUrl}/api/q/${qrs[0].id}/activate-permanent`, {
@@ -542,31 +545,37 @@ test('Mantra Happy Homes Stickers & Activation Fields (Permanent & Temporary)', 
   const tempOrder = await tempCk.json();
   const tempQr = app.locals.store.listQrs({ orderId: tempOrder.orderId })[0];
 
-  // 2. Verify SVG & PNG downloads include Mantra Happy Homes + PERMANENT ACCESS / TEMPORARY ACCESS
+  // 2. Verify SVG & PNG downloads embed the exact 935x1024 template and generate unique QR matrices per ID
   const permSvg = await (await fetch(`${baseUrl}/api/qrs/${permQr.id}/download?format=svg`)).text();
+  assert.ok(permSvg.includes('viewBox="0 0 935 1024"'));
   assert.ok(permSvg.includes('MANTRA HAPPY HOMES'));
-  assert.ok(permSvg.includes('SOCIETY PARKING PASS'));
   assert.ok(permSvg.includes('PERMANENT ACCESS'));
-  assert.ok(permSvg.includes('SCAN TO REACH'));
-  assert.ok(permSvg.includes('TAP TO CALL'));
+  assert.ok(permSvg.includes('Scan to Connect'));
+  assert.ok(permSvg.includes('data:image/jpeg;base64,'));
 
   const tempSvg = await (await fetch(`${baseUrl}/api/qrs/${tempQr.id}/download?format=svg`)).text();
+  assert.ok(tempSvg.includes('viewBox="0 0 935 1024"'));
   assert.ok(tempSvg.includes('MANTRA HAPPY HOMES'));
-  assert.ok(tempSvg.includes('SOCIETY PARKING PASS'));
   assert.ok(tempSvg.includes('TEMPORARY ACCESS'));
-  assert.ok(tempSvg.includes('SCAN TO REACH'));
-  assert.ok(tempSvg.includes('TAP TO CALL'));
+  assert.ok(tempSvg.includes('Scan to Connect'));
+  assert.ok(tempSvg.includes('data:image/jpeg;base64,'));
+  assert.notEqual(permSvg.match(/<path d="([^"]+)"/)?.[1], tempSvg.match(/<path d="([^"]+)"/)?.[1]);
 
   const permPngRes = await fetch(`${baseUrl}/api/qrs/${permQr.id}/download?format=png`);
   assert.equal(permPngRes.status, 200);
   assert.equal(permPngRes.headers.get('content-type'), 'image/png');
   const permPngBuf = Buffer.from(await permPngRes.arrayBuffer());
   assert.deepEqual(permPngBuf.subarray(0, 4), Buffer.from([137, 80, 78, 71]));
+  assert.equal(permPngBuf.readUInt32BE(16), 935);
+  assert.equal(permPngBuf.readUInt32BE(20), 1024);
 
   const tempPngRes = await fetch(`${baseUrl}/api/qrs/${tempQr.id}/download?format=png`);
   assert.equal(tempPngRes.status, 200);
   const tempPngBuf = Buffer.from(await tempPngRes.arrayBuffer());
   assert.deepEqual(tempPngBuf.subarray(0, 4), Buffer.from([137, 80, 78, 71]));
+  assert.equal(tempPngBuf.readUInt32BE(16), 935);
+  assert.equal(tempPngBuf.readUInt32BE(20), 1024);
+  assert.notEqual(Buffer.compare(permPngBuf, tempPngBuf), 0);
 
   // 3. Scan page contains Mantra Happy Homes header, Access Labels, and Exact Requested Form Fields
   const permScanHtml = await (await fetch(`${baseUrl}/q/${permQr.id}`)).text();

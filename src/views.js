@@ -764,9 +764,10 @@ document.querySelectorAll('.js-dl-png').forEach((link) => {
     const url = URL.createObjectURL(blob);
     const img = new Image();
     img.onload = () => {
+      const vb = svgEl.viewBox && svgEl.viewBox.baseVal;
       const canvas = document.createElement('canvas');
-      canvas.width = 1200;
-      canvas.height = 1600;
+      canvas.width = vb && vb.width ? Math.round(vb.width * 2) : 1870;
+      canvas.height = vb && vb.height ? Math.round(vb.height * 2) : 2048;
       const ctx = canvas.getContext('2d');
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
